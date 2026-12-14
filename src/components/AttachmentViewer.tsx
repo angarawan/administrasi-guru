@@ -151,10 +151,10 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
         referrerPolicy="no-referrer"
         className={
           isCover
-            ? 'w-full h-full max-h-[260mm] object-contain mx-auto bg-white block'
+            ? 'w-full h-full max-h-[240mm] object-contain mx-auto bg-white block'
             : compact
             ? 'max-h-64 object-contain rounded border border-slate-200 bg-white'
-            : 'w-full max-h-[250mm] object-contain mx-auto bg-white block'
+            : 'attachment-print-img w-full max-h-[235mm] object-contain mx-auto bg-white block'
         }
       />
     );
@@ -182,10 +182,10 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
               alt={`${attachment.fileName} halaman ${idx + 1}`}
               className={
                 isCover
-                  ? 'w-full max-h-[260mm] object-contain mx-auto block'
+                  ? 'w-full max-h-[240mm] object-contain mx-auto block'
                   : compact
                   ? 'w-full max-h-80 object-contain mx-auto block'
-                  : 'w-full object-contain mx-auto block'
+                  : 'attachment-print-img w-full max-h-[235mm] object-contain mx-auto block'
               }
             />
           </div>

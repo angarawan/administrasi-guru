@@ -1,20 +1,55 @@
 import { useEffect, useState } from 'react';
-import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type Auth,
-  type User,
-} from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
 import { parseWorkspaceBackup, type LocalWorkspaceData } from './localWorkspace';
 
 export const SCOPES = ['https://www.googleapis.com/auth/drive.file'];
 const SIKEPO_FOLDER_NAME = 'SIKEPO - Laporan Kinerja Guru';
 export const DRIVE_BACKUP_FILENAME = 'sikepo-workspace-backup.json';
+const DEFAULT_GOOGLE_CLIENT_ID =
+  '1000034283605-jp2jr5rb1lnp2kla473vmo7n06s89lfn.apps.googleusercontent.com';
+
+interface GisTokenResponse {
+  access_token?: string;
+  expires_in?: number | string;
+  scope?: string;
+  token_type?: string;
+  error?: string;
+  error_description?: string;
+}
+
+interface GisError {
+  type?: string;
+  message?: string;
+}
+
+interface GisTokenClient {
+  requestAccessToken: (overrideConfig?: { prompt?: string; hint?: string }) => void;
+}
+
+interface GoogleOAuth2Namespace {
+  initTokenClient: (config: {
+    client_id: string;
+    scope: string;
+    callback: (response: GisTokenResponse) => void;
+    error_callback?: (error: GisError) => void;
+  }) => GisTokenClient;
+  revoke: (accessToken: string, done?: () => void) => void;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        oauth2?: GoogleOAuth2Namespace;
+      };
+    };
+  }
+}
+
+export interface DriveUser {
+  displayName: string | null;
+  email: string | null;
+  photoURL: string | null;
+}
 
 export interface DriveFileItem {
   id: string;
@@ -26,118 +61,261 @@ export interface DriveFileItem {
 }
 
 export interface DriveAuthSnapshot {
-  user: User | null;
+  user: DriveUser | null;
   accessToken: string | null;
   ready: boolean;
 }
 
-let appInstance: FirebaseApp | null = null;
-let authInstance: Auth | null = null;
-let isSigningIn = false;
 let cachedAccessToken: string | null = null;
-let currentUser: User | null = null;
+let tokenExpiresAt = 0;
+let currentUser: DriveUser | null = null;
 let authReady = false;
-let authListenerInitialized = false;
+let gisLoadPromise: Promise<GoogleOAuth2Namespace> | null = null;
 
 const listeners = new Set<(snap: DriveAuthSnapshot) => void>();
 
-function getFirebaseAuth(): Auth {
-  if (!appInstance) {
-    appInstance = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-  }
-  if (!authInstance) {
-    authInstance = getAuth(appInstance);
-  }
-  return authInstance;
+function getGoogleClientId(): string {
+  const customId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim();
+  return customId || DEFAULT_GOOGLE_CLIENT_ID;
 }
 
 function notifyListeners() {
   const snap: DriveAuthSnapshot = {
     user: currentUser,
-    accessToken: cachedAccessToken,
+    accessToken: getAccessToken(),
     ready: authReady,
   };
   listeners.forEach((fn) => fn(snap));
 }
 
-export function initGoogleDriveAuth() {
-  if (authListenerInitialized) return;
-  authListenerInitialized = true;
-  try {
-    const auth = getFirebaseAuth();
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      authReady = true;
-      if (!user) {
-        cachedAccessToken = null;
-      } else if (!cachedAccessToken && !isSigningIn) {
-        cachedAccessToken = null;
+function loadGoogleIdentityServices(): Promise<GoogleOAuth2Namespace> {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Google Sign-In hanya tersedia di browser.'));
+  }
+
+  const existing = window.google?.accounts?.oauth2;
+  if (existing) {
+    return Promise.resolve(existing);
+  }
+
+  if (gisLoadPromise) {
+    return gisLoadPromise;
+  }
+
+  gisLoadPromise = new Promise<GoogleOAuth2Namespace>((resolve, reject) => {
+    const startTime = Date.now();
+    const checkReady = () => {
+      const oauth2 = window.google?.accounts?.oauth2;
+      if (oauth2) {
+        resolve(oauth2);
+        return true;
       }
-      notifyListeners();
-    });
+      if (Date.now() - startTime > 10000) {
+        gisLoadPromise = null;
+        reject(
+          new Error(
+            'Layanan masuk Google tidak dapat dimuat. Pastikan koneksi internet aktif dan pemblokir skrip tidak memblokir accounts.google.com.'
+          )
+        );
+        return true;
+      }
+      return false;
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src^="https://accounts.google.com/gsi/client"]'
+    );
+
+    if (!existingScript) {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onerror = () => {
+        gisLoadPromise = null;
+        reject(
+          new Error(
+            'Gagal memuat layanan Google Sign-In. Periksa koneksi internet Anda lalu coba lagi.'
+          )
+        );
+      };
+      document.head.appendChild(script);
+    }
+
+    const timer = window.setInterval(() => {
+      if (checkReady()) {
+        window.clearInterval(timer);
+      }
+    }, 80);
+  });
+
+  return gisLoadPromise;
+}
+
+async function fetchDriveUserProfile(accessToken: string): Promise<DriveUser> {
+  try {
+    const res = await fetch(
+      'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress,photoLink)',
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+    if (!res.ok) {
+      return {
+        displayName: 'Pengguna Google',
+        email: 'Google Drive Terhubung',
+        photoURL: null,
+      };
+    }
+    const data = (await res.json()) as {
+      user?: {
+        displayName?: string;
+        emailAddress?: string;
+        photoLink?: string;
+      };
+    };
+    return {
+      displayName: data.user?.displayName || null,
+      email: data.user?.emailAddress || 'Google Drive Terhubung',
+      photoURL: data.user?.photoLink || null,
+    };
   } catch {
+    return {
+      displayName: 'Pengguna Google',
+      email: 'Google Drive Terhubung',
+      photoURL: null,
+    };
+  }
+}
+
+export function initGoogleDriveAuth() {
+  if (!authReady) {
     authReady = true;
     notifyListeners();
   }
 }
 
 export function getAccessToken(): string | null {
+  if (!cachedAccessToken) return null;
+  if (tokenExpiresAt > 0 && Date.now() >= tokenExpiresAt) {
+    cachedAccessToken = null;
+    tokenExpiresAt = 0;
+    return null;
+  }
   return cachedAccessToken;
 }
 
 export function getDriveAuthSnapshot(): DriveAuthSnapshot {
   return {
     user: currentUser,
-    accessToken: cachedAccessToken,
+    accessToken: getAccessToken(),
     ready: authReady,
   };
 }
 
-export async function signInWithGoogleDrive(): Promise<{ user: User; accessToken: string }> {
-  const auth = getFirebaseAuth();
-  const provider = new GoogleAuthProvider();
-  SCOPES.forEach((scope) => provider.addScope(scope));
-  provider.setCustomParameters({ prompt: 'select_account' });
+export async function signInWithGoogleDrive(): Promise<{ user: DriveUser; accessToken: string }> {
+  const oauth2 = await loadGoogleIdentityServices();
+  const clientId = getGoogleClientId();
 
-  isSigningIn = true;
-  try {
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Token akses Google Drive tidak diperoleh. Silakan coba masuk lagi.');
-    }
-    currentUser = result.user;
-    cachedAccessToken = credential.accessToken;
-    authReady = true;
-    notifyListeners();
-    return { user: result.user, accessToken: cachedAccessToken };
-  } catch (err: unknown) {
-    const code = (err as { code?: string })?.code || '';
-    if (code === 'auth/unauthorized-domain') {
-      throw new Error(
-        `Domain pratinjau (${window.location.hostname}) belum diizinkan pada proyek autentikasi Firebase (${firebaseConfig.projectId}). Tambahkan domain ini di Authorized Domains atau gunakan penyimpanan lokal & unduh cadangan JSON.`
+  const tokenResponse = await new Promise<GisTokenResponse>((resolve, reject) => {
+    let settled = false;
+    const finishResolve = (res: GisTokenResponse) => {
+      if (settled) return;
+      settled = true;
+      resolve(res);
+    };
+    const finishReject = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+
+    try {
+      const tokenClient = oauth2.initTokenClient({
+        client_id: clientId,
+        scope: SCOPES.join(' '),
+        callback: (response) => {
+          if (response.error) {
+            if (response.error === 'access_denied') {
+              finishReject(
+                new Error('Akses Google Drive dibatalkan. Silakan izinkan akses agar cadangan dapat disimpan.')
+              );
+              return;
+            }
+            finishReject(
+              new Error(
+                response.error_description ||
+                  `Gagal masuk dengan Google (${response.error}). Pastikan domain "${window.location.hostname}" terdaftar pada Authorized JavaScript origins di Google Cloud Console.`
+              )
+            );
+            return;
+          }
+          if (!response.access_token) {
+            finishReject(
+              new Error('Token akses Google Drive tidak diperoleh. Silakan coba masuk lagi.')
+            );
+            return;
+          }
+          finishResolve(response);
+        },
+        error_callback: (error) => {
+          if (error.type === 'popup_closed') {
+            finishReject(new Error('Jendela masuk Google ditutup sebelum proses selesai.'));
+            return;
+          }
+          if (error.type === 'popup_failed_to_open') {
+            finishReject(
+              new Error('Pop-up masuk Google diblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi.')
+            );
+            return;
+          }
+          finishReject(
+            new Error(
+              error.message ||
+                `Gagal membuka otorisasi Google untuk domain "${window.location.hostname}".`
+            )
+          );
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    } catch (err) {
+      finishReject(
+        err instanceof Error ? err : new Error('Gagal memulai autentikasi Google Drive.')
       );
     }
-    if (code === 'auth/popup-closed-by-user') {
-      throw new Error('Jendela masuk Google ditutup sebelum proses selesai.');
-    }
-    if (code === 'auth/popup-blocked') {
-      throw new Error('Pop-up masuk Google diblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi.');
-    }
-    throw err instanceof Error ? err : new Error('Gagal menghubungkan akun Google Drive.');
-  } finally {
-    isSigningIn = false;
-  }
+  });
+
+  const accessToken = tokenResponse.access_token!;
+  const expiresInSec = Number(tokenResponse.expires_in || 3500);
+  cachedAccessToken = accessToken;
+  tokenExpiresAt = Date.now() + Math.max(60, expiresInSec - 60) * 1000;
+
+  const user = await fetchDriveUserProfile(accessToken);
+  currentUser = user;
+  authReady = true;
+  notifyListeners();
+
+  return { user, accessToken };
 }
 
 export async function signOutGoogleDrive(): Promise<void> {
-  try {
-    const auth = getFirebaseAuth();
-    await signOut(auth);
-  } finally {
-    currentUser = null;
-    cachedAccessToken = null;
-    notifyListeners();
+  const tokenToRevoke = cachedAccessToken;
+  cachedAccessToken = null;
+  tokenExpiresAt = 0;
+  currentUser = null;
+  notifyListeners();
+
+  if (tokenToRevoke && window.google?.accounts?.oauth2?.revoke) {
+    await new Promise<void>((resolve) => {
+      try {
+        window.google!.accounts!.oauth2!.revoke(tokenToRevoke, () => resolve());
+      } catch {
+        resolve();
+      }
+    });
   }
 }
 
@@ -176,6 +354,7 @@ async function driveFetch(url: string, accessToken: string, init?: RequestInit):
 
   if (res.status === 401) {
     cachedAccessToken = null;
+    tokenExpiresAt = 0;
     notifyListeners();
     throw new Error('Sesi akses Google Drive telah berakhir. Silakan klik Masuk dengan Google lagi.');
   }

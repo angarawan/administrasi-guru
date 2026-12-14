@@ -1048,7 +1048,9 @@ export const ReportPrintPreview: React.FC<Props> = ({
       <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-4">
         <div className="space-y-1">
           <div className="text-xs text-slate-600">
-            Mode Pratinjau Dokumen A4 (margin 1,5 cm) — siap diunduh sebagai PDF atau disimpan ke Google Drive.
+            {reportKey === 'penilaian'
+              ? 'Mode Pratinjau A4 (margin atas/kiri/kanan 2,5 cm, bawah 3 cm · Kisi-Kisi, Telaah, Analisis & Daftar Nilai: Lanskap) — siap diunduh sebagai PDF atau disimpan ke Google Drive.'
+              : 'Mode Pratinjau A4 Potret (margin atas/kiri/kanan 2,5 cm, bawah 3 cm) — siap diunduh sebagai PDF atau disimpan ke Google Drive.'}
           </div>
           {pdfError && <div className="text-xs font-medium text-red-700">{pdfError}</div>}
           {driveSuccess && (
@@ -1119,122 +1121,140 @@ export const ReportPrintPreview: React.FC<Props> = ({
         onConfirm={handleConfirmOverwritePdf}
       />
 
-      <div
-        ref={printRef}
-        className="print-only-container pdf-formal-doc w-full max-w-[210mm] mx-auto bg-white border border-slate-200 rounded-xl p-[15mm] text-black shadow-xs print:border-none print:rounded-none print:shadow-none"
-      >
-        {/* Halaman 1: Cover (Uploaded per laporan atau Otomatis) */}
-        {hasUploadedCover && cover.coverAttachment ? (
-          <div className="pdf-page-block print-cover-page flex items-center justify-center min-h-[262mm]">
-            <AttachmentViewer attachment={cover.coverAttachment} isCover />
-          </div>
-        ) : (
-          <div className="pdf-page-block print-cover-page flex flex-col justify-between p-6 min-h-[262mm]">
-            <div className="text-center space-y-2 pb-6">
-              <div className="text-[12pt] font-semibold tracking-wider uppercase text-black">
-                Dokumen Administrasi Kinerja Pendidik (SIKEPO)
-              </div>
-              <h1 className="text-[16pt] font-bold text-black uppercase">
-                {profile.namaSekolah || 'SMA NEGERI 1 TEJAKULA'}
-              </h1>
-              {profile.npsn && (
-                <div className="text-[12pt] text-black">NPSN: {profile.npsn}</div>
-              )}
-              {profile.alamatSekolah && (
-                <div className="text-[12pt] text-black">{profile.alamatSekolah}</div>
-              )}
-            </div>
+      <div className="w-full overflow-x-auto pb-2 print:overflow-visible print:pb-0">
+        <div
+          ref={printRef}
+          className={
+            reportKey === 'penilaian'
+              ? 'print-only-container pdf-formal-doc w-full mx-auto space-y-6 text-black print:space-y-0'
+              : 'print-only-container pdf-formal-doc w-[210mm] mx-auto bg-white border border-slate-200 rounded-xl pt-[25mm] pr-[25mm] pb-[30mm] pl-[25mm] text-black shadow-xs print:w-full print:max-w-none print:border-none print:rounded-none print:shadow-none print:p-0'
+          }
+        >
+          {/* Halaman 1: Cover (Uploaded per laporan atau Otomatis) */}
+          {(() => {
+            const coverInner =
+              hasUploadedCover && cover.coverAttachment ? (
+                <div className="pdf-page-block print-cover-page flex items-center justify-center min-h-[240mm]">
+                  <AttachmentViewer attachment={cover.coverAttachment} isCover />
+                </div>
+              ) : (
+                <div className="pdf-page-block print-cover-page flex flex-col justify-between p-4 min-h-[240mm]">
+                  <div className="text-center space-y-2 pb-6">
+                    <div className="text-[12pt] font-semibold tracking-wider uppercase text-black">
+                      Dokumen Administrasi Kinerja Pendidik (SIKEPO)
+                    </div>
+                    <h1 className="text-[16pt] font-bold text-black uppercase">
+                      {profile.namaSekolah || 'SMA NEGERI 1 TEJAKULA'}
+                    </h1>
+                    {profile.npsn && (
+                      <div className="text-[12pt] text-black">NPSN: {profile.npsn}</div>
+                    )}
+                    {profile.alamatSekolah && (
+                      <div className="text-[12pt] text-black">{profile.alamatSekolah}</div>
+                    )}
+                  </div>
 
-            <div className="my-auto text-center py-10 space-y-4">
-              <h2 className="text-[18pt] font-bold text-black leading-snug uppercase text-balance">
-                {cover.judulLaporan}
-              </h2>
-              {cover.subJudul && (
-                <p className="text-[13pt] font-medium text-black">{cover.subJudul}</p>
-              )}
-              <div className="text-[12pt] font-medium text-black">
-                Semester {period.semester} · Tahun Ajaran {period.tahunAjaran} · {period.bulan}
-              </div>
-            </div>
+                  <div className="my-auto text-center py-10 space-y-4">
+                    <h2 className="text-[18pt] font-bold text-black leading-snug uppercase text-balance">
+                      {cover.judulLaporan}
+                    </h2>
+                    {cover.subJudul && (
+                      <p className="text-[13pt] font-medium text-black">{cover.subJudul}</p>
+                    )}
+                    <div className="text-[12pt] font-medium text-black">
+                      Semester {period.semester} · Tahun Ajaran {period.tahunAjaran} · {period.bulan}
+                    </div>
+                  </div>
 
-            <div className="space-y-8">
-              <table className="max-w-md w-full mx-auto text-[12pt]">
-                <tbody>
-                  <tr>
-                    <td className="py-1 pr-4 w-40">Nama Penyusun</td>
-                    <td className="py-1 pr-2">:</td>
-                    <td className="py-1 font-bold">{profile.namaGuru || '-'}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-1 pr-4">NIP / NIPPPK</td>
-                    <td className="py-1 pr-2">:</td>
-                    <td className="py-1">{profile.nip || '-'}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-1 pr-4">Mata Pelajaran</td>
-                    <td className="py-1 pr-2">:</td>
-                    <td className="py-1">{profile.mataPelajaran || '-'}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-1 pr-4">Kelas / Fase</td>
-                    <td className="py-1 pr-2">:</td>
-                    <td className="py-1">{cover.kelasRombel || profile.faseKelas || '-'}</td>
-                  </tr>
-                </tbody>
-              </table>
+                  <div className="space-y-8">
+                    <table className="max-w-md w-full mx-auto text-[12pt]">
+                      <tbody>
+                        <tr>
+                          <td className="py-1 pr-4 w-40">Nama Penyusun</td>
+                          <td className="py-1 pr-2">:</td>
+                          <td className="py-1 font-bold">{profile.namaGuru || '-'}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-1 pr-4">NIP / NIPPPK</td>
+                          <td className="py-1 pr-2">:</td>
+                          <td className="py-1">{profile.nip || '-'}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-1 pr-4">Mata Pelajaran</td>
+                          <td className="py-1 pr-2">:</td>
+                          <td className="py-1">{profile.mataPelajaran || '-'}</td>
+                        </tr>
+                        <tr>
+                          <td className="py-1 pr-4">Kelas / Fase</td>
+                          <td className="py-1 pr-2">:</td>
+                          <td className="py-1">{cover.kelasRombel || profile.faseKelas || '-'}</td>
+                        </tr>
+                      </tbody>
+                    </table>
 
-              <div className="text-center pt-4 text-[12pt] font-bold text-black uppercase">
-                {profile.kota || 'Tejakula'} · {period.tahunAjaran}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Halaman 2+: Isi Laporan */}
-        {reportKey === 'penilaian' ? (
-          <div className="pt-6 print:pt-0">{renderBody()}</div>
-        ) : (
-          <div className="pdf-page-wrapper pt-6 print:pt-0">
-            <div className="pdf-page-block">
-              <div className="pb-4 mb-6 flex items-center justify-between text-[12pt]">
-                <div>
-                  <div className="font-bold text-[13pt] uppercase">{cover.judulLaporan}</div>
-                  <div className="text-black">
-                    {profile.namaSekolah} · Semester {period.semester} {period.tahunAjaran}
+                    <div className="text-center pt-4 text-[12pt] font-bold text-black uppercase">
+                      {profile.kota || 'Tejakula'} · {period.tahunAjaran}
+                    </div>
                   </div>
                 </div>
-                <div className="text-right text-black">
-                  <div>{profile.namaGuru}</div>
-                  <div>{period.bulan}</div>
+              );
+
+            if (reportKey === 'penilaian') {
+              return (
+                <div className="w-[210mm] mx-auto bg-white border border-slate-200 rounded-xl pt-[25mm] pr-[25mm] pb-[30mm] pl-[25mm] shadow-xs print:w-full print:border-none print:rounded-none print:shadow-none print:p-0">
+                  {coverInner}
                 </div>
-              </div>
+              );
+            }
+            return coverInner;
+          })()}
 
-              {renderBody()}
-
-              <div className="print-section pdf-break-item mt-10 pt-6 grid grid-cols-2 gap-12 text-[12pt]">
-                <div>
-                  <div>Mengetahui,</div>
-                  <div className="font-bold mb-16">Kepala Sekolah</div>
-                  <div className="font-bold underline">
-                    {profile.namaKepalaSekolah || '________________________'}
-                  </div>
-                  <div>{formatNip(profile.nipKepalaSekolah)}</div>
-                </div>
-
-                <div>
+          {/* Halaman 2+: Isi Laporan */}
+          {reportKey === 'penilaian' ? (
+            renderBody()
+          ) : (
+            <div className="pdf-page-wrapper pt-6 print:pt-0">
+              <div className="pdf-page-block">
+                <div className="pb-4 mb-6 flex items-center justify-between text-[12pt]">
                   <div>
-                    {profile.kota || 'Tejakula'}, {cover.tanggalPengesahan || '-'}
+                    <div className="font-bold text-[13pt] uppercase">{cover.judulLaporan}</div>
+                    <div className="text-black">
+                      {profile.namaSekolah} · Semester {period.semester} {period.tahunAjaran}
+                    </div>
                   </div>
-                  <div className="font-bold mb-16">Guru Penyusun</div>
-                  <div className="font-bold underline">
-                    {profile.namaGuru || '________________________'}
+                  <div className="text-right text-black">
+                    <div>{profile.namaGuru}</div>
+                    <div>{period.bulan}</div>
                   </div>
-                  <div>{formatNip(profile.nip)}</div>
+                </div>
+
+                {renderBody()}
+
+                <div className="print-section pdf-break-item mt-10 pt-6 grid grid-cols-2 gap-12 text-[12pt]">
+                  <div>
+                    <div>Mengetahui,</div>
+                    <div className="font-bold mb-16">Kepala Sekolah</div>
+                    <div className="font-bold underline">
+                      {profile.namaKepalaSekolah || '________________________'}
+                    </div>
+                    <div>{formatNip(profile.nipKepalaSekolah)}</div>
+                  </div>
+
+                  <div>
+                    <div>
+                      {profile.kota || 'Tejakula'}, {cover.tanggalPengesahan || '-'}
+                    </div>
+                    <div className="font-bold mb-16">Guru Penyusun</div>
+                    <div className="font-bold underline">
+                      {profile.namaGuru || '________________________'}
+                    </div>
+                    <div>{formatNip(profile.nip)}</div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

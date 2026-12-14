@@ -26,12 +26,18 @@ interface PenilaianPrintBodyProps {
   PhotoGridPrint: React.FC<{ title: string; items: PhotoItem[] }>;
 }
 
+const PORTRAIT_PAGE_WRAPPER_CLASS =
+  'pdf-page-wrapper w-[210mm] mx-auto bg-white border border-slate-200 rounded-xl pt-[25mm] pr-[25mm] pb-[30mm] pl-[25mm] shadow-xs print:w-full print:border-none print:rounded-none print:shadow-none print:p-0';
+
+const LANDSCAPE_PAGE_WRAPPER_CLASS =
+  'pdf-page-wrapper pdf-page-landscape w-[297mm] mx-auto bg-white border border-slate-200 rounded-xl pt-[25mm] pr-[25mm] pb-[30mm] pl-[25mm] shadow-xs print:w-full print:border-none print:rounded-none print:shadow-none print:p-0';
+
 const KopSekolahPrint: React.FC = () => (
   <div className="mb-3">
     <img
       src="/assets/kop-sekolah-resmi.png"
       alt="Kop Resmi SMA Negeri 1 Tejakula"
-      className="w-full h-auto block select-none"
+      className="w-full max-w-[175mm] mx-auto h-auto block select-none"
     />
   </div>
 );
@@ -128,10 +134,10 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
   );
 
   return (
-    <div className="space-y-8 text-black">
-      {/* HALAMAN DAFTAR ISI */}
-      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
-        <div className="pdf-page-block print-section min-h-[240mm] flex flex-col justify-start pt-8">
+    <div className="space-y-6 text-black print:space-y-0">
+      {/* HALAMAN DAFTAR ISI (A4 POTRET) */}
+      <div className={PORTRAIT_PAGE_WRAPPER_CLASS}>
+        <div className="pdf-page-block print-section min-h-[236mm] flex flex-col justify-start pt-6">
           <h2 className="text-center text-[14pt] font-bold uppercase tracking-wide text-black mb-6">
             DAFTAR ISI
           </h2>
@@ -159,9 +165,9 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         </div>
       </div>
 
-      {/* BAGIAN 1: KISI-KISI FORMATIF */}
-      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
-        <div className="pdf-page-block">
+      {/* BAGIAN 1: KISI-KISI FORMATIF (A4 LANSKAP) */}
+      <div className={LANDSCAPE_PAGE_WRAPPER_CLASS}>
+        <div className="pdf-page-block" data-pdf-orientation="landscape">
           <KopSekolahPrint />
         <div className="text-center mb-4">
           <h3 className="text-[12pt] font-bold uppercase tracking-wide text-black">
@@ -268,9 +274,9 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         </div>
       </div>
 
-      {/* BAGIAN 2: LEMBAR TELAAH SOAL PILIHAN GANDA (ANALISIS KUALITATIF) */}
-      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
-        <div className="pdf-page-block">
+      {/* BAGIAN 2: LEMBAR TELAAH SOAL PILIHAN GANDA / ANALISIS KUALITATIF (A4 LANSKAP) */}
+      <div className={LANDSCAPE_PAGE_WRAPPER_CLASS}>
+        <div className="pdf-page-block" data-pdf-orientation="landscape">
         <div className="text-center mb-4">
           <h3 className="text-[12pt] font-bold uppercase tracking-wide text-black">
             LEMBAR TELAAH SOAL PILIHAN GANDA
@@ -313,7 +319,7 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
           <AttachmentPrintBlock attachment={telaah.attachment} />
         ) : (
           <>
-            <table className="w-full text-[8.5pt] border-collapse border border-black">
+            <table className="w-full text-[9pt] border-collapse border border-black">
               <thead>
                 <tr>
                   <th
@@ -398,8 +404,8 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         </div>
       </div>
 
-      {/* BAGIAN 3: SOAL FORMATIF */}
-      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+      {/* BAGIAN 3: SOAL FORMATIF (A4 POTRET) */}
+      <div className={PORTRAIT_PAGE_WRAPPER_CLASS}>
         <div className="pdf-page-block">
           <KopSekolahPrint />
         <div className="text-center mb-4">
@@ -469,9 +475,9 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         </div>
       </div>
 
-      {/* BAGIAN 4: ANALISIS BUTIR SOAL (ANALISIS KUANTITATIF) */}
-      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
-        <div className="pdf-page-block">
+      {/* BAGIAN 4: ANALISIS BUTIR SOAL / ANALISIS KUANTITATIF (A4 LANSKAP) */}
+      <div className={LANDSCAPE_PAGE_WRAPPER_CLASS}>
+        <div className="pdf-page-block" data-pdf-orientation="landscape">
         <div className="text-center mb-3">
           <h3 className="text-[12pt] font-bold uppercase tracking-wide text-black">
             ANALISIS BUTIR SOAL
@@ -572,19 +578,19 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         </div>
       </div>
 
-      {/* BAGIAN 5: DAFTAR NILAI (PER KELAS) */}
-      <div className="space-y-8">
+      {/* BAGIAN 5: DAFTAR NILAI PER KELAS (A4 LANSKAP) */}
+      <>
         {p.daftarNilaiMode === 'upload' ? (
-          <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
-            <div className="pdf-page-block">
+          <div className={LANDSCAPE_PAGE_WRAPPER_CLASS}>
+            <div className="pdf-page-block" data-pdf-orientation="landscape">
               <KopSekolahPrint />
               <h3 className="text-center text-[13pt] font-bold uppercase underline mb-4">DAFTAR NILAI</h3>
               <AttachmentPrintBlock attachment={p.daftarNilaiAttachment} />
             </div>
           </div>
         ) : groupedKelas.length === 0 ? (
-          <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
-            <div className="pdf-page-block">
+          <div className={LANDSCAPE_PAGE_WRAPPER_CLASS}>
+            <div className="pdf-page-block" data-pdf-orientation="landscape">
               <KopSekolahPrint />
               <h3 className="text-center text-[13pt] font-bold uppercase underline mb-2">DAFTAR NILAI</h3>
               <p className="text-[12pt] text-slate-600 italic text-center">
@@ -594,11 +600,8 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
           </div>
         ) : (
           groupedKelas.map((grp) => (
-            <div
-              key={grp.kelas}
-              className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0"
-            >
-              <div className="pdf-page-block">
+            <div key={grp.kelas} className={LANDSCAPE_PAGE_WRAPPER_CLASS}>
+              <div className="pdf-page-block" data-pdf-orientation="landscape">
                 <KopSekolahPrint />
               <h3 className="text-center text-[13pt] font-bold uppercase underline mb-3">
                 DAFTAR NILAI
@@ -640,7 +643,7 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
                 </table>
               </div>
 
-              <table className="w-full text-[9pt] border-collapse border border-black">
+              <table className="w-full text-[9.5pt] border-collapse border border-black">
                 <thead>
                   <tr>
                     <th rowSpan={3} className="border border-black px-1 py-1 text-center w-7">
@@ -743,10 +746,10 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
             </div>
           ))
         )}
-      </div>
+      </>
 
-      {/* BAGIAN 6: RENCANA TINDAK LANJUT (MODEL 4F) */}
-      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+      {/* BAGIAN 6: RENCANA TINDAK LANJUT MODEL 4F (A4 POTRET) */}
+      <div className={PORTRAIT_PAGE_WRAPPER_CLASS}>
         <div className="pdf-page-block">
           <KopSekolahPrint />
         <div className="text-center mb-5 space-y-0.5">
@@ -818,8 +821,8 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         </div>
       </div>
 
-      {/* BAGIAN 7: DOKUMENTASI PELAKSANAAN FORMATIF */}
-      <div className="pdf-page-wrapper">
+      {/* BAGIAN 7: DOKUMENTASI PELAKSANAAN FORMATIF (A4 POTRET) */}
+      <div className={PORTRAIT_PAGE_WRAPPER_CLASS}>
         <div className="pdf-page-block print-section">
           <h3 className="text-center text-[12pt] font-bold uppercase tracking-wide text-black mb-4">
             DOKUMENTASI PELAKSANAAN FORMATIF

@@ -1103,7 +1103,7 @@ export const PerangkatPrintPreview: React.FC<Props> = ({
       <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-4">
         <div className="space-y-1">
           <div className="text-xs text-slate-600">
-            Pratinjau Dokumen Resmi A4 (margin 1,5 cm) — klik <strong>Simpan PDF</strong> atau <strong>Simpan ke Drive</strong>.
+            Pratinjau Dokumen Resmi A4 Potret (margin atas/kiri/kanan 2,5 cm, bawah 3 cm) — klik <strong>Simpan PDF</strong> atau <strong>Simpan ke Drive</strong>.
           </div>
           {pdfError && <div className="text-xs font-medium text-red-700">{pdfError}</div>}
           {driveSuccess && (
@@ -1174,18 +1174,20 @@ export const PerangkatPrintPreview: React.FC<Props> = ({
         onConfirm={handleConfirmOverwritePdf}
       />
 
-      <div
-        ref={printRef}
-        className="print-only-container pdf-formal-doc w-full max-w-[210mm] mx-auto bg-white border border-slate-200 rounded-xl p-[15mm] text-black shadow-xs print:border-none print:rounded-none print:shadow-none"
-      >
-        <div className="pdf-page-block">
-          {renderKop()}
-          {kind === 'cp' && renderCp(data as CpPerangkatData)}
-          {kind === 'tp' && renderTp(data as TpPerangkatData)}
-          {kind === 'atp' && renderAtp(data as AtpPerangkatData)}
-          {kind === 'modul_ajar' && renderModulAjar(data as ModulAjarData)}
-          {kind === 'lkm' && renderLkm(data as LkmData)}
-          {kind === 'penilaian' && renderPenilaian(data as PenilaianPerangkatData)}
+      <div className="w-full overflow-x-auto pb-2 print:overflow-visible print:pb-0">
+        <div
+          ref={printRef}
+          className="print-only-container pdf-formal-doc w-[210mm] mx-auto bg-white border border-slate-200 rounded-xl pt-[25mm] pr-[25mm] pb-[30mm] pl-[25mm] text-black shadow-xs print:w-full print:max-w-none print:border-none print:rounded-none print:shadow-none print:p-0"
+        >
+          <div className="pdf-page-block">
+            {renderKop()}
+            {kind === 'cp' && renderCp(data as CpPerangkatData)}
+            {kind === 'tp' && renderTp(data as TpPerangkatData)}
+            {kind === 'atp' && renderAtp(data as AtpPerangkatData)}
+            {kind === 'modul_ajar' && renderModulAjar(data as ModulAjarData)}
+            {kind === 'lkm' && renderLkm(data as LkmData)}
+            {kind === 'penilaian' && renderPenilaian(data as PenilaianPerangkatData)}
+          </div>
         </div>
       </div>
     </div>

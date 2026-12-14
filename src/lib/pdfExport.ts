@@ -284,20 +284,13 @@ export async function generatePdfDocument(element: HTMLElement): Promise<jsPDF> 
   const rawBlocks = Array.from(element.querySelectorAll('.pdf-page-block')) as HTMLElement[];
   const blocks = rawBlocks.length > 0 ? rawBlocks : [element];
 
-  // Ukuran standar A4 (210mm x 297mm) dengan margin seragam 15mm (< 3 cm) di semua sisi
-  const pageWidthMm = 210;
-  const pageHeightMm = 297;
-  const marginX = 15;
-  const marginY = 15;
-  const contentWidthMm = pageWidthMm - marginX * 2; // 180mm
-  const contentHeightMm = pageHeightMm - marginY * 2; // 267mm
+  // Ukuran standar A4 dengan margin atas 2,5 cm, kanan 2,5 cm, kiri 2,5 cm, bawah 3 cm
+  const marginTopMm = 25;
+  const marginRightMm = 25;
+  const marginBottomMm = 30;
+  const marginLeftMm = 25;
 
-  const pdf = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
-    compress: true,
-  });
+  let pdf: jsPDF | null = null;
 
   const sliceCanvas = document.createElement('canvas');
   const sliceCtx = sliceCanvas.getContext('2d');
@@ -305,9 +298,14 @@ export async function generatePdfDocument(element: HTMLElement): Promise<jsPDF> 
     throw new Error('Gagal menyiapkan kanvas PDF.');
   }
 
-  let totalPdfPages = 0;
-
   for (const blockEl of blocks) {
+    const orientation: 'portrait' | 'landscape' =
+      blockEl.dataset.pdfOrientation === 'landscape' ? 'landscape' : 'portrait';
+    const pageWidthMm = orientation === 'landscape' ? 297 : 210;
+    const pageHeightMm = orientation === 'landscape' ? 210 : 297;
+    const contentWidthMm = pageWidthMm - marginLeftMm - marginRightMm; // 160mm (portrait) | 247mm (landscape)
+    const contentHeightMm = pageHeightMm - marginTopMm - marginBottomMm; // 242mm (portrait) | 155mm (landscape)
+
     const restoreTables = fitWideTables(blockEl);
 
     try {
@@ -466,14 +464,20 @@ export async function generatePdfDocument(element: HTMLElement): Promise<jsPDF> 
           drawW = drawW * ratio;
         }
 
-        const offsetX = marginX + (contentWidthMm - drawW) / 2;
+        const offsetX = marginLeftMm + (contentWidthMm - drawW) / 2;
 
-        if (totalPdfPages > 0) {
-          pdf.addPage('a4', 'portrait');
+        if (!pdf) {
+          pdf = new jsPDF({
+            orientation,
+            unit: 'mm',
+            format: 'a4',
+            compress: true,
+          });
+        } else {
+          pdf.addPage('a4', orientation);
         }
-        pdf.addImage(sliceData, 'PNG', offsetX, marginY, drawW, drawH, undefined, 'FAST');
+        pdf.addImage(sliceData, 'PNG', offsetX, marginTopMm, drawW, drawH, undefined, 'FAST');
 
-        totalPdfPages += 1;
         cursorY = nextY;
         isFirstSliceOfBlock = false;
       }
@@ -482,7 +486,15 @@ export async function generatePdfDocument(element: HTMLElement): Promise<jsPDF> 
     }
   }
 
-  return pdf;
+  return (
+    pdf ||
+    new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+      compress: true,
+    })
+  );
 }
 
 export async function exportElementToPdf(element: HTMLElement, rawFileName: string): Promise<void> {
