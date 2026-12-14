@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { BookOpenCheck, FileCheck2, LogIn, Printer, ShieldCheck } from 'lucide-react';
+import { BookOpenCheck, ExternalLink, FileCheck2, LogIn, Printer, ShieldCheck } from 'lucide-react';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { signInWithGoogle } from '../lib/firebase';
 
 interface AuthGateProps {
@@ -9,15 +10,29 @@ interface AuthGateProps {
 export const AuthGate: React.FC<AuthGateProps> = ({ onUseLocalMode }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [unauthorizedHost, setUnauthorizedHost] = useState('');
 
   const handleGoogleLogin = async () => {
     setError('');
+    setUnauthorizedHost('');
     setLoading(true);
     try {
       await signInWithGoogle();
-    } catch (err) {
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
       const msg = err instanceof Error ? err.message : 'Gagal masuk dengan akun Google.';
-      setError(msg);
+      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setUnauthorizedHost(host);
+        setError(
+          `Domain "${host}" belum terdaftar pada Authorized Domains di Firebase Authentication.`
+        );
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -92,8 +107,27 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onUseLocalMode }) => {
           </div>
 
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800">
-              {error}
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 space-y-2">
+              <div>{error}</div>
+              {unauthorizedHost && (
+                <div className="pt-1 border-t border-red-200 text-[11px] text-red-900 space-y-1.5">
+                  <div>
+                    Tambahkan domain <span className="font-mono-tabular font-semibold break-all">{unauthorizedHost}</span> pada menu{' '}
+                    <strong>Authentication &rarr; Settings &rarr; Authorized domains</strong> di Firebase Console, atau gunakan Mode Lokal di bawah.
+                  </div>
+                  {firebaseConfig.projectId && (
+                    <a
+                      href={`https://console.firebase.google.com/project/${firebaseConfig.projectId}/authentication/settings`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold underline text-red-900 hover:text-red-700"
+                    >
+                      <span>Buka Pengaturan Firebase Authentication</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
