@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Identitas guru dan data induk sekolah untuk kop dan cover laporan SIKEPO.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "namaGuru": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "nip": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "mataPelajaran": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "faseKelas": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dinasProvinsi": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "namaSekolah": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "npsn": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "nss": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "alamatSekolah": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "websiteSekolah": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "emailSekolah": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "teleponSekolah": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "kodePos": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "kota": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "namaKepalaSekolah": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "nipKepalaSekolah": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "logoKiri": {
+          "type": "object"
+        },
+        "logoKanan": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "namaGuru", "namaSekolah", "createdAt", "updatedAt"]
+    },
+    "ReportPeriod": {
+      "title": "ReportPeriod",
+      "description": "Periode pelaporan (tahun ajaran, semester, bulan) milik guru.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tahunAjaran": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "semester": {
+          "type": "string",
+          "enum": ["Ganjil", "Genap"]
+        },
+        "bulan": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "tahunAjaran", "semester", "bulan", "label", "createdAt", "updatedAt"]
+    },
+    "SikepoReport": {
+      "title": "SikepoReport",
+      "description": "Dokumen laporan SIKEPO untuk salah satu dari 7 modul laporan pada periode tertentu.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportKey": {
+          "type": "string",
+          "enum": [
+            "perencanaan",
+            "pelaksanaan",
+            "penilaian",
+            "pengembangan_diri",
+            "ekstrakurikuler",
+            "wali_kelas",
+            "guru_wali"
+          ]
+        },
+        "completionPercent": {
+          "type": "number"
+        },
+        "cover": {
+          "type": "object"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "reportKey", "completionPercent", "cover", "payload", "createdAt", "updatedAt"]
+    },
+    "PerangkatAjar": {
+      "title": "PerangkatAjar",
+      "description": "Dokumen perangkat ajar terstruktur: Modul Ajar, LKM, dan Penilaian.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["cp", "tp", "atp", "modul_ajar", "lkm", "penilaian"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "data": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "kind", "title", "data", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/TeacherProfile"
+      },
+      "description": "Profil guru dan data induk sekolah."
+    },
+    "/users/{userId}/periods/{periodId}": {
+      "schema": {
+        "$ref": "#/entities/ReportPeriod"
+      },
+      "description": "Daftar periode pelaporan milik guru."
+    },
+    "/users/{userId}/periods/{periodId}/reports/{reportKey}": {
+      "schema": {
+        "$ref": "#/entities/SikepoReport"
+      },
+      "description": "Dokumen tujuh modul laporan SIKEPO pada periode terkait."
+    },
+    "/users/{userId}/perangkat/{perangkatId}": {
+      "schema": {
+        "$ref": "#/entities/PerangkatAjar"
+      },
+      "description": "Perangkat ajar terstruktur (Modul Ajar, LKM, dan Penilaian) milik guru."
+    }
+  }
+}
