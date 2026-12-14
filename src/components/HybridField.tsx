@@ -135,6 +135,7 @@ export const HybridField: React.FC<HybridFieldProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadNotice, setUploadNotice] = useState('');
   const [linkDraft, setLinkDraft] = useState('');
 
   const mode: InputMode = uploadOnly ? 'upload' : value.mode;
@@ -143,12 +144,20 @@ export const HybridField: React.FC<HybridFieldProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadNotice('');
     try {
       if (value.attachment?.attachmentId) {
         await deleteAttachmentBlob(value.attachment.attachmentId);
       }
-      const { ref } = await saveUploadedFile(file);
+      const { ref, persistedToDisk } = await saveUploadedFile(file);
       onChange({ ...value, mode: 'upload', attachment: ref });
+      if (!persistedToDisk) {
+        setUploadNotice(
+          'Ruang penyimpanan browser penuh: berkas tetap dapat dipratinjau & dicetak ke PDF pada sesi ini, tetapi tidak tersimpan permanen setelah halaman ditutup.'
+        );
+      }
+    } catch {
+      setUploadNotice('Gagal memproses berkas yang dipilih. Silakan coba lagi.');
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -224,6 +233,11 @@ export const HybridField: React.FC<HybridFieldProps> = ({
         />
       ) : (
         <div className="space-y-3">
+          {uploadNotice && (
+            <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              {uploadNotice}
+            </div>
+          )}
           {value.attachment ? (
             <AttachmentPreviewCard
               attachment={value.attachment}
@@ -312,17 +326,26 @@ export const FileUploadBox: React.FC<FileUploadBoxProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadNotice, setUploadNotice] = useState('');
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
+    setUploadNotice('');
     try {
       if (attachment?.attachmentId) {
         await deleteAttachmentBlob(attachment.attachmentId);
       }
-      const { ref } = await saveUploadedFile(file);
+      const { ref, persistedToDisk } = await saveUploadedFile(file);
       onChange(ref);
+      if (!persistedToDisk) {
+        setUploadNotice(
+          'Ruang penyimpanan browser penuh: berkas tetap dapat dipratinjau & dicetak ke PDF pada sesi ini.'
+        );
+      }
+    } catch {
+      setUploadNotice('Gagal memproses berkas yang dipilih.');
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -331,30 +354,45 @@ export const FileUploadBox: React.FC<FileUploadBoxProps> = ({
 
   if (attachment) {
     return (
-      <AttachmentPreviewCard
-        attachment={attachment}
-        onRemove={async () => {
-          if (attachment.attachmentId) await deleteAttachmentBlob(attachment.attachmentId);
-          onChange(null);
-        }}
-        onUpdateUrl={(url) => onChange({ ...attachment, externalUrl: url })}
-      />
+      <div className="space-y-2">
+        {uploadNotice && (
+          <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            {uploadNotice}
+          </div>
+        )}
+        <AttachmentPreviewCard
+          attachment={attachment}
+          onRemove={async () => {
+            if (attachment.attachmentId) await deleteAttachmentBlob(attachment.attachmentId);
+            setUploadNotice('');
+            onChange(null);
+          }}
+          onUpdateUrl={(url) => onChange({ ...attachment, externalUrl: url })}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="border border-dashed border-slate-300 rounded-lg p-5 bg-slate-50 text-center">
-      <input ref={inputRef} type="file" accept={accept} onChange={handleFile} className="hidden" />
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        disabled={uploading}
-        className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 transition-colors whitespace-nowrap"
-      >
-        <Upload className="w-4 h-4 text-blue-700" />
-        <span>{uploading ? 'Mengunggah...' : 'Pilih Berkas PDF / Excel / Foto'}</span>
-      </button>
-      <p className="text-xs text-slate-500 mt-2">{hint}</p>
+    <div className="space-y-2">
+      {uploadNotice && (
+        <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          {uploadNotice}
+        </div>
+      )}
+      <div className="border border-dashed border-slate-300 rounded-lg p-5 bg-slate-50 text-center">
+        <input ref={inputRef} type="file" accept={accept} onChange={handleFile} className="hidden" />
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={uploading}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 transition-colors whitespace-nowrap"
+        >
+          <Upload className="w-4 h-4 text-blue-700" />
+          <span>{uploading ? 'Mengunggah...' : 'Pilih Berkas PDF / Excel / Foto'}</span>
+        </button>
+        <p className="text-xs text-slate-500 mt-2">{hint}</p>
+      </div>
     </div>
   );
 };

@@ -49,28 +49,28 @@ const PenilaianSignatureBlock: React.FC<{
   rightTitle = 'Guru Mata Pelajaran',
   rightName,
 }) => (
-  <div className="print-section mt-6 pt-3 grid grid-cols-2 gap-12 text-xs">
-    <div className="leading-relaxed">
-      <div className="text-slate-700">Mengetahui,</div>
-      <div className="text-slate-700 underline">Ditandatangani secara elektronik oleh :</div>
-      <div className="font-semibold text-slate-900 mb-14">{leftTitle}</div>
-      <div className="font-bold text-slate-900 underline">
+  <div className="print-section pdf-break-item mt-6 pt-3 grid grid-cols-2 gap-12 text-[12pt] text-black">
+    <div className="leading-[1.5]">
+      <div>Mengetahui,</div>
+      <div className="underline">Ditandatangani secara elektronik oleh :</div>
+      <div className="font-bold mb-14">{leftTitle}</div>
+      <div className="font-bold underline">
         {profile.namaKepalaSekolah || '________________________'}
       </div>
-      <div className="font-mono-tabular text-slate-700">
+      <div>
         {formatNip(profile.nipKepalaSekolah)}
       </div>
     </div>
 
-    <div className="leading-relaxed pl-8">
-      <div className="text-slate-700">
+    <div className="leading-[1.5] pl-8">
+      <div>
         {profile.kota || 'Tejakula'}, {period.bulan || 'September 2026'}
       </div>
-      <div className="font-semibold text-slate-900 mb-14">{rightTitle}</div>
-      <div className="font-bold text-slate-900 underline">
+      <div className="font-bold mb-14 whitespace-pre-line">{rightTitle}</div>
+      <div className="font-bold underline">
         {rightName || profile.namaGuru || '________________________'}
       </div>
-      <div className="font-mono-tabular text-slate-700">{formatNip(profile.nip)}</div>
+      <div>{formatNip(profile.nip)}</div>
     </div>
   </div>
 );
@@ -128,48 +128,51 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
   );
 
   return (
-    <div className="space-y-8 text-slate-900">
+    <div className="space-y-8 text-black">
       {/* HALAMAN DAFTAR ISI */}
-      <div className="print-section border-b border-slate-200 pb-6">
-        <h2 className="text-center text-sm font-bold uppercase tracking-wide text-slate-900 mb-5">
-          DAFTAR ISI
-        </h2>
-        <div className="max-w-lg mx-auto text-xs space-y-2">
-          <div className="flex justify-between font-semibold text-slate-700 pb-1 border-b border-slate-200">
-            <span>Komponen Laporan</span>
-            <span>Bagian</span>
-          </div>
-          {[
-            ['Kisi – kisi soal Formatif', '1'],
-            ['Telaah Soal / Analisis Kualitatif', '2'],
-            ['Soal Formatif', '3'],
-            ['Analisis Kuantitatif Hasil', '4'],
-            ['Daftar Nilai', '5'],
-            ['Rencana Tindak Lanjut', '6'],
-            ['Dokumentasi Pelaksanaan Formatif', '7'],
-          ].map(([label, num]) => (
-            <div key={num} className="flex items-baseline gap-2">
-              <span className="text-slate-900 shrink-0">{label}</span>
-              <span className="flex-1 border-b border-dotted border-slate-400" />
-              <span className="font-mono-tabular text-slate-800 shrink-0">{num}</span>
+      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+        <div className="pdf-page-block print-section min-h-[240mm] flex flex-col justify-start pt-8">
+          <h2 className="text-center text-[14pt] font-bold uppercase tracking-wide text-black mb-6">
+            DAFTAR ISI
+          </h2>
+          <div className="max-w-lg w-full mx-auto text-[12pt] space-y-2.5">
+            <div className="flex justify-between font-bold text-black pb-2">
+              <span>Komponen Laporan</span>
+              <span>Bagian</span>
             </div>
-          ))}
+            {[
+              ['Kisi – kisi soal Formatif', '1'],
+              ['Telaah Soal / Analisis Kualitatif', '2'],
+              ['Soal Formatif', '3'],
+              ['Analisis Kuantitatif Hasil', '4'],
+              ['Daftar Nilai', '5'],
+              ['Rencana Tindak Lanjut', '6'],
+              ['Dokumentasi Pelaksanaan Formatif', '7'],
+            ].map(([label, num]) => (
+              <div key={num} className="flex items-baseline gap-2">
+                <span className="text-black shrink-0">{label}</span>
+                <span className="flex-1 border-b border-dotted border-black" />
+                <span className="text-black shrink-0">{num}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* BAGIAN 1: KISI-KISI FORMATIF */}
-      <div className="print-section border-b border-slate-200 pb-6">
-        <KopSekolahPrint />
+      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+        <div className="pdf-page-block">
+          <KopSekolahPrint />
         <div className="text-center mb-4">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-900">
+          <h3 className="text-[12pt] font-bold uppercase tracking-wide text-black">
             KISI KISI FORMATIF
           </h3>
-          <div className="text-xs font-bold uppercase text-slate-900">
+          <div className="text-[12pt] font-bold uppercase text-black">
             TAHUN AJARAN {period.tahunAjaran}
           </div>
         </div>
 
-        <table className="text-xs mb-3">
+        <table className="text-[12pt] text-black mb-3">
           <tbody>
             {[
               ['Satuan Pendidikan', schoolName],
@@ -180,9 +183,9 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
               ['Materi', ident.materiPokok || '-'],
             ].map(([k, v]) => (
               <tr key={k}>
-                <td className="font-semibold pr-4 py-0.5 align-top w-36">{k}</td>
+                <td className="font-bold pr-4 py-0.5 align-top w-40">{k}</td>
                 <td className="pr-2 py-0.5 align-top">:</td>
-                <td className="font-semibold py-0.5 align-top">{v}</td>
+                <td className="font-bold py-0.5 align-top">{v}</td>
               </tr>
             ))}
           </tbody>
@@ -191,31 +194,31 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         {p.kisiKisiMode === 'upload' ? (
           <AttachmentPrintBlock attachment={p.kisiKisiAttachment} />
         ) : p.kisiKisiRows.length === 0 ? (
-          <p className="text-xs text-slate-500 italic">Belum ada butir kisi-kisi soal.</p>
+          <p className="text-[12pt] text-slate-600 italic">Belum ada butir kisi-kisi soal.</p>
         ) : (
-          <table className="w-full text-[11px] border-collapse border border-slate-900">
+          <table className="w-full text-[10.5pt] border-collapse border border-black">
             <thead>
-              <tr className="bg-slate-100 text-slate-900">
-                <th className="border border-slate-900 px-1.5 py-1.5 text-center w-8">No</th>
-                <th className="border border-slate-900 px-1.5 py-1.5 text-center w-[18%]">
+              <tr className="text-black">
+                <th className="border border-black px-1.5 py-1.5 text-center w-8">No</th>
+                <th className="border border-black px-1.5 py-1.5 text-center w-[18%]">
                   Capaian Pembelajaran (CP)
                 </th>
-                <th className="border border-slate-900 px-1.5 py-1.5 text-center w-[20%]">
+                <th className="border border-black px-1.5 py-1.5 text-center w-[20%]">
                   Tujuan Pembelajaran (TP)
                 </th>
-                <th className="border border-slate-900 px-1.5 py-1.5 text-center w-[14%]">
+                <th className="border border-black px-1.5 py-1.5 text-center w-[14%]">
                   Materi Pokok
                 </th>
-                <th className="border border-slate-900 px-1.5 py-1.5 text-center w-16">
+                <th className="border border-black px-1.5 py-1.5 text-center w-16">
                   Level Kognitif
                 </th>
-                <th className="border border-slate-900 px-1.5 py-1.5 text-center w-16">
+                <th className="border border-black px-1.5 py-1.5 text-center w-16">
                   Kategori Soal
                 </th>
-                <th className="border border-slate-900 px-1.5 py-1.5 text-center">
+                <th className="border border-black px-1.5 py-1.5 text-center">
                   Indikator Soal
                 </th>
-                <th className="border border-slate-900 px-1.5 py-1.5 text-center w-10">
+                <th className="border border-black px-1.5 py-1.5 text-center w-10">
                   No Soal
                 </th>
               </tr>
@@ -232,28 +235,28 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
                 const showCp = idx === 0 || cpVal !== prevCp;
                 return (
                   <tr key={r.id}>
-                    <td className="border border-slate-900 px-1.5 py-1.5 text-center font-mono-tabular align-top">
+                    <td className="border border-black px-1.5 py-1.5 text-center align-top">
                       {idx + 1}
                     </td>
-                    <td className="border border-slate-900 px-1.5 py-1.5 align-top text-justify leading-snug">
+                    <td className="border border-black px-1.5 py-1.5 align-top text-justify leading-snug">
                       {showCp ? cpVal : ''}
                     </td>
-                    <td className="border border-slate-900 px-1.5 py-1.5 align-top">
-                      <FormattedUraian text={r.tujuanPembelajaran} />
+                    <td className="border border-black px-1.5 py-1.5 align-top">
+                      <FormattedUraian text={r.tujuanPembelajaran} className="text-[10.5pt] leading-[1.4]" />
                     </td>
-                    <td className="border border-slate-900 px-1.5 py-1.5 align-top">
+                    <td className="border border-black px-1.5 py-1.5 align-top">
                       {r.materiPokok || '-'}
                     </td>
-                    <td className="border border-slate-900 px-1.5 py-1.5 text-center font-mono-tabular align-top">
+                    <td className="border border-black px-1.5 py-1.5 text-center align-top">
                       {r.levelKognitifLabel || bloomToLevelLabel(r.levelBloom)}
                     </td>
-                    <td className="border border-slate-900 px-1.5 py-1.5 text-center align-top">
+                    <td className="border border-black px-1.5 py-1.5 text-center align-top">
                       {r.bentukSoal || 'Pilihan Ganda'}
                     </td>
-                    <td className="border border-slate-900 px-1.5 py-1.5 align-top">
-                      <FormattedUraian text={r.indikatorSoal} />
+                    <td className="border border-black px-1.5 py-1.5 align-top">
+                      <FormattedUraian text={r.indikatorSoal} className="text-[10.5pt] leading-[1.4]" />
                     </td>
-                    <td className="border border-slate-900 px-1.5 py-1.5 text-center font-mono-tabular align-top">
+                    <td className="border border-black px-1.5 py-1.5 text-center align-top">
                       {r.nomorSoal}
                     </td>
                   </tr>
@@ -262,43 +265,45 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
             </tbody>
           </table>
         )}
+        </div>
       </div>
 
       {/* BAGIAN 2: LEMBAR TELAAH SOAL PILIHAN GANDA (ANALISIS KUALITATIF) */}
-      <div className="print-section border-b border-slate-200 pb-6">
+      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+        <div className="pdf-page-block">
         <div className="text-center mb-4">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-900">
+          <h3 className="text-[12pt] font-bold uppercase tracking-wide text-black">
             LEMBAR TELAAH SOAL PILIHAN GANDA
           </h3>
-          <div className="text-xs font-bold uppercase text-slate-900">{schoolName}</div>
+          <div className="text-[12pt] font-bold uppercase text-black">{schoolName}</div>
         </div>
 
-        <div className="grid grid-cols-2 gap-6 text-xs mb-3">
+        <div className="grid grid-cols-2 gap-6 text-[12pt] text-black mb-3">
           <table>
             <tbody>
               <tr>
-                <td className="pr-3 py-0.5 w-28">Mata Pelajaran</td>
+                <td className="pr-3 py-0.5 w-36">Mata Pelajaran</td>
                 <td className="pr-2">:</td>
-                <td className="font-medium">{telaah.mataPelajaran || mapelName}</td>
+                <td className="font-bold">{telaah.mataPelajaran || mapelName}</td>
               </tr>
               <tr>
                 <td className="pr-3 py-0.5">Jumlah Soal</td>
                 <td className="pr-2">:</td>
-                <td className="font-medium">{telaah.jumlahSoal} Soal</td>
+                <td className="font-bold">{telaah.jumlahSoal} Soal</td>
               </tr>
             </tbody>
           </table>
           <table>
             <tbody>
               <tr>
-                <td className="pr-3 py-0.5 w-28">Penyusun Soal</td>
+                <td className="pr-3 py-0.5 w-36">Penyusun Soal</td>
                 <td className="pr-2">:</td>
-                <td className="font-medium">{telaah.penyusunSoal || profile.namaGuru || '-'}</td>
+                <td className="font-bold">{telaah.penyusunSoal || profile.namaGuru || '-'}</td>
               </tr>
               <tr>
                 <td className="pr-3 py-0.5">Penelaah</td>
                 <td className="pr-2">:</td>
-                <td className="font-medium">{telaah.penelaah || '-'}</td>
+                <td className="font-bold">{telaah.penelaah || '-'}</td>
               </tr>
             </tbody>
           </table>
@@ -308,27 +313,27 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
           <AttachmentPrintBlock attachment={telaah.attachment} />
         ) : (
           <>
-            <table className="w-full text-[9.5px] border-collapse border border-slate-900">
+            <table className="w-full text-[8.5pt] border-collapse border border-black">
               <thead>
-                <tr className="bg-slate-100">
+                <tr>
                   <th
                     rowSpan={2}
-                    className="border border-slate-900 px-1.5 py-1 text-center font-semibold w-[36%]"
+                    className="border border-black px-1.5 py-1 text-center font-bold w-[36%]"
                   >
                     Aspek yang ditelaah
                   </th>
                   <th
                     colSpan={telaah.jumlahSoal}
-                    className="border border-slate-900 px-1 py-0.5 text-center font-semibold"
+                    className="border border-black px-1 py-0.5 text-center font-bold"
                   >
                     Nomor Soal *)
                   </th>
                 </tr>
-                <tr className="bg-slate-50">
+                <tr>
                   {Array.from({ length: telaah.jumlahSoal }, (_, i) => (
                     <th
                       key={i}
-                      className="border border-slate-900 px-0.5 py-0.5 text-center font-mono-tabular"
+                      className="border border-black px-0.5 py-0.5 text-center"
                     >
                       {i + 1}
                     </th>
@@ -338,10 +343,10 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
               <tbody>
                 {telaahGroups.map((grp) => (
                   <React.Fragment key={grp.section}>
-                    <tr className="bg-slate-50 font-bold">
+                    <tr className="font-bold">
                       <td
                         colSpan={telaah.jumlahSoal + 1}
-                        className="border border-slate-900 px-1.5 py-0.5"
+                        className="border border-black px-1.5 py-0.5"
                       >
                         {grp.section}
                       </td>
@@ -351,13 +356,13 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
                       const vals = rowObj?.values || [];
                       return (
                         <tr key={asp.id}>
-                          <td className="border border-slate-900 px-1.5 py-0.5 leading-tight">
+                          <td className="border border-black px-1.5 py-0.5 leading-tight">
                             {asp.label}
                           </td>
                           {Array.from({ length: telaah.jumlahSoal }, (_, qIdx) => (
                             <td
                               key={qIdx}
-                              className="border border-slate-900 px-0.5 py-0.5 text-center font-mono-tabular"
+                              className="border border-black px-0.5 py-0.5 text-center"
                             >
                               {vals[qIdx] || ''}
                             </td>
@@ -370,7 +375,7 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
               </tbody>
             </table>
 
-            <div className="mt-2 text-[10px] text-slate-700 leading-snug space-y-0.5">
+            <div className="mt-2 text-[10.5pt] text-black leading-[1.4] space-y-0.5">
               <div>
                 *) Diisi tanda cek (√) jika sesuai dengan aspek yang ditelaah, atau tanda silang (X)
                 jika tidak sesuai dengan aspek yang ditelaah
@@ -390,24 +395,26 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
           rightTitle="Guru Mata Pelajaran"
           rightName={telaah.penyusunSoal || profile.namaGuru}
         />
+        </div>
       </div>
 
       {/* BAGIAN 3: SOAL FORMATIF */}
-      <div className="print-section border-b border-slate-200 pb-6">
-        <KopSekolahPrint />
+      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+        <div className="pdf-page-block">
+          <KopSekolahPrint />
         <div className="text-center mb-4">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-900">
+          <h3 className="text-[12pt] font-bold uppercase tracking-wide text-black">
             SOAL FORMATIF {(ident.materiPokok || 'PEMBELAJARAN').toUpperCase()}
           </h3>
-          <div className="text-xs font-bold uppercase text-slate-900">
+          <div className="text-[12pt] font-bold uppercase text-black">
             TAHUN AJARAN {period.tahunAjaran}
           </div>
         </div>
 
-        <table className="text-xs mb-4">
+        <table className="text-[12pt] text-black mb-4">
           <tbody>
             <tr>
-              <td className="pr-4 py-0.5 w-28">Mata Pelajaran</td>
+              <td className="pr-4 py-0.5 w-36">Mata Pelajaran</td>
               <td className="pr-2">:</td>
               <td>{mapelName}</td>
             </tr>
@@ -420,26 +427,26 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         </table>
 
         {soalItems.length > 0 && (
-          <div className="space-y-3.5 text-xs">
+          <div className="space-y-4 text-[12pt] text-black">
             {soalItems.map((item) => (
               <div key={item.id} className="pdf-break-item space-y-1">
-                <div className="flex items-start gap-2 leading-relaxed text-justify">
-                  <span className="font-bold shrink-0 font-mono-tabular">{item.nomorSoal}.</span>
+                <div className="flex items-start gap-2 leading-[1.5] text-justify">
+                  <span className="font-bold shrink-0">{item.nomorSoal}.</span>
                   <div className="flex-1">{item.pertanyaan}</div>
                 </div>
-                <div className="pl-5 space-y-0.5">
+                <div className="pl-6 space-y-0.5">
                   {(['A', 'B', 'C', 'D', 'E'] as const).map((opt) => {
                     const key = `pilihan${opt}` as keyof typeof item;
                     const text = String(item[key] || '');
                     if (!text.trim()) return null;
                     return (
-                      <div key={opt} className="flex items-start gap-2 leading-relaxed text-justify">
-                        <span className="font-semibold w-4 shrink-0">{opt}.</span>
+                      <div key={opt} className="flex items-start gap-2 leading-[1.5] text-justify">
+                        <span className="font-bold w-5 shrink-0">{opt}.</span>
                         <span className="flex-1">{text}</span>
                       </div>
                     );
                   })}
-                  <div className="pt-0.5 font-bold text-slate-900">
+                  <div className="pt-0.5 font-bold text-black">
                     Kunci Jawaban : {item.kunciJawaban}
                   </div>
                 </div>
@@ -457,19 +464,21 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         {soalItems.length === 0 &&
           !p.instrumenSoal?.textContent?.trim() &&
           !p.instrumenSoal?.attachment && (
-            <p className="text-xs text-slate-500 italic">Belum ada butir Soal Formatif.</p>
+            <p className="text-[12pt] text-slate-600 italic">Belum ada butir Soal Formatif.</p>
           )}
+        </div>
       </div>
 
       {/* BAGIAN 4: ANALISIS BUTIR SOAL (ANALISIS KUANTITATIF) */}
-      <div className="print-section border-b border-slate-200 pb-6">
-        <div className="bg-slate-200/80 border border-slate-900 py-1.5 text-center mb-0">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-900">
+      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+        <div className="pdf-page-block">
+        <div className="text-center mb-3">
+          <h3 className="text-[12pt] font-bold uppercase tracking-wide text-black">
             ANALISIS BUTIR SOAL
           </h3>
         </div>
 
-        <table className="w-full text-[11px] border-x border-b border-slate-900 mb-0">
+        <table className="w-full text-[12pt] text-black mb-3">
           <tbody>
             {[
               ['NAMA SEKOLAH', schoolName],
@@ -481,9 +490,9 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
               ['NAMA PENGAJAR', profile.namaGuru || '-'],
             ].map(([k, v]) => (
               <tr key={k}>
-                <td className="px-2.5 py-0.5 font-bold w-40">{k}</td>
+                <td className="pr-2 py-0.5 font-bold w-48">{k}</td>
                 <td className="px-1 py-0.5 w-3">:</td>
-                <td className="px-2 py-0.5 font-semibold">{v}</td>
+                <td className="px-2 py-0.5 font-bold">{v}</td>
               </tr>
             ))}
           </tbody>
@@ -494,53 +503,53 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
             <AttachmentPrintBlock attachment={p.analisisKuantitatifAttachment} />
           </div>
         ) : p.analisisKuantitatifRows.length === 0 ? (
-          <p className="text-xs text-slate-500 italic mt-3">
+          <p className="text-[12pt] text-slate-600 italic mt-3">
             Belum ada data analisis kuantitatif butir soal.
           </p>
         ) : (
           <>
-            <table className="w-full text-[11px] border-collapse border border-slate-900">
+            <table className="w-full text-[11pt] border-collapse border border-black">
               <thead>
-                <tr className="bg-slate-100">
-                  <th rowSpan={2} className="border border-slate-900 px-2 py-1 text-center w-16">
+                <tr>
+                  <th rowSpan={2} className="border border-black px-2 py-1 text-center w-16">
                     Nomor Soal
                   </th>
-                  <th colSpan={2} className="border border-slate-900 px-2 py-1 text-center">
+                  <th colSpan={2} className="border border-black px-2 py-1 text-center">
                     Tingkat Kesukaran
                   </th>
-                  <th colSpan={2} className="border border-slate-900 px-2 py-1 text-center">
+                  <th colSpan={2} className="border border-black px-2 py-1 text-center">
                     Daya Beda
                   </th>
-                  <th rowSpan={2} className="border border-slate-900 px-2 py-1 text-center">
+                  <th rowSpan={2} className="border border-black px-2 py-1 text-center">
                     Status Soal
                   </th>
                 </tr>
-                <tr className="bg-slate-50">
-                  <th className="border border-slate-900 px-2 py-0.5 text-center w-16">Indeks</th>
-                  <th className="border border-slate-900 px-2 py-0.5 text-center">Tafsiran</th>
-                  <th className="border border-slate-900 px-2 py-0.5 text-center w-16">Indeks</th>
-                  <th className="border border-slate-900 px-2 py-0.5 text-center">Tafsiran</th>
+                <tr>
+                  <th className="border border-black px-2 py-0.5 text-center w-16">Indeks</th>
+                  <th className="border border-black px-2 py-0.5 text-center">Tafsiran</th>
+                  <th className="border border-black px-2 py-0.5 text-center w-16">Indeks</th>
+                  <th className="border border-black px-2 py-0.5 text-center">Tafsiran</th>
                 </tr>
               </thead>
               <tbody>
                 {p.analisisKuantitatifRows.map((r) => (
                   <tr key={r.id}>
-                    <td className="border border-slate-900 px-2 py-1 text-center font-mono-tabular">
+                    <td className="border border-black px-2 py-1 text-center">
                       {r.nomorSoal}
                     </td>
-                    <td className="border border-slate-900 px-2 py-1 text-center font-mono-tabular">
+                    <td className="border border-black px-2 py-1 text-center">
                       {r.tingkatKesukaranIndeks || r.indeksKesukaran || '-'}
                     </td>
-                    <td className="border border-slate-900 px-2 py-1 text-center">
+                    <td className="border border-black px-2 py-1 text-center">
                       {r.tingkatKesukaranTafsiran || '-'}
                     </td>
-                    <td className="border border-slate-900 px-2 py-1 text-center font-mono-tabular">
+                    <td className="border border-black px-2 py-1 text-center">
                       {r.dayaBedaIndeks || r.dayaPembeda || '-'}
                     </td>
-                    <td className="border border-slate-900 px-2 py-1 text-center">
+                    <td className="border border-black px-2 py-1 text-center">
                       {r.dayaBedaTafsiran || '-'}
                     </td>
-                    <td className="border border-slate-900 px-2 py-1 text-center font-medium">
+                    <td className="border border-black px-2 py-1 text-center font-bold">
                       {r.statusSoal || r.keputusan}
                     </td>
                   </tr>
@@ -552,7 +561,7 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
               <div className="mt-3">
                 <FormattedUraian
                   text={p.analisisKuantitatifSummary}
-                  className="text-xs text-slate-800"
+                  className="text-[12pt] text-black"
                 />
               </div>
             )}
@@ -560,37 +569,46 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         )}
 
         <PenilaianSignatureBlock profile={profile} period={period} />
+        </div>
       </div>
 
       {/* BAGIAN 5: DAFTAR NILAI (PER KELAS) */}
-      <div className="print-section border-b border-slate-200 pb-6 space-y-8">
+      <div className="space-y-8">
         {p.daftarNilaiMode === 'upload' ? (
-          <div>
-            <KopSekolahPrint />
-            <h3 className="text-center text-sm font-bold uppercase underline mb-4">DAFTAR NILAI</h3>
-            <AttachmentPrintBlock attachment={p.daftarNilaiAttachment} />
+          <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+            <div className="pdf-page-block">
+              <KopSekolahPrint />
+              <h3 className="text-center text-[13pt] font-bold uppercase underline mb-4">DAFTAR NILAI</h3>
+              <AttachmentPrintBlock attachment={p.daftarNilaiAttachment} />
+            </div>
           </div>
         ) : groupedKelas.length === 0 ? (
-          <div>
-            <KopSekolahPrint />
-            <h3 className="text-center text-sm font-bold uppercase underline mb-2">DAFTAR NILAI</h3>
-            <p className="text-xs text-slate-500 italic text-center">
-              Belum ada daftar nilai peserta didik.
-            </p>
+          <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+            <div className="pdf-page-block">
+              <KopSekolahPrint />
+              <h3 className="text-center text-[13pt] font-bold uppercase underline mb-2">DAFTAR NILAI</h3>
+              <p className="text-[12pt] text-slate-600 italic text-center">
+                Belum ada daftar nilai peserta didik.
+              </p>
+            </div>
           </div>
         ) : (
           groupedKelas.map((grp) => (
-            <div key={grp.kelas} className="print-section">
-              <KopSekolahPrint />
-              <h3 className="text-center text-sm font-bold uppercase underline mb-3">
+            <div
+              key={grp.kelas}
+              className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0"
+            >
+              <div className="pdf-page-block">
+                <KopSekolahPrint />
+              <h3 className="text-center text-[13pt] font-bold uppercase underline mb-3">
                 DAFTAR NILAI
               </h3>
 
-              <div className="grid grid-cols-2 gap-6 text-xs mb-2">
+              <div className="grid grid-cols-2 gap-6 text-[12pt] text-black mb-3">
                 <table>
                   <tbody>
                     <tr>
-                      <td className="pr-3 py-0.5 w-28">Nama Sekolah</td>
+                      <td className="pr-3 py-0.5 w-36">Nama Sekolah</td>
                       <td className="pr-2">:</td>
                       <td>{schoolName}</td>
                     </tr>
@@ -602,16 +620,16 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
                     <tr>
                       <td className="pr-3 py-0.5">Tahun Pelajaran</td>
                       <td className="pr-2">:</td>
-                      <td className="font-mono-tabular">{period.tahunAjaran}</td>
+                      <td>{period.tahunAjaran}</td>
                     </tr>
                   </tbody>
                 </table>
                 <table>
                   <tbody>
                     <tr>
-                      <td className="pr-3 py-0.5 w-24">Kelas</td>
+                      <td className="pr-3 py-0.5 w-28">Kelas</td>
                       <td className="pr-2">:</td>
-                      <td className="font-semibold">{grp.kelas}</td>
+                      <td className="font-bold">{grp.kelas}</td>
                     </tr>
                     <tr>
                       <td className="pr-3 py-0.5">Semester</td>
@@ -622,51 +640,51 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
                 </table>
               </div>
 
-              <table className="w-full text-[10px] border-collapse border border-slate-900">
+              <table className="w-full text-[9pt] border-collapse border border-black">
                 <thead>
-                  <tr className="bg-slate-100">
-                    <th rowSpan={3} className="border border-slate-900 px-1 py-1 text-center w-7">
+                  <tr>
+                    <th rowSpan={3} className="border border-black px-1 py-1 text-center w-7">
                       No
                     </th>
-                    <th rowSpan={3} className="border border-slate-900 px-1.5 py-1 text-center">
+                    <th rowSpan={3} className="border border-black px-1.5 py-1 text-center">
                       Nama
                     </th>
-                    <th colSpan={10} className="border border-slate-900 px-1 py-0.5 text-center">
+                    <th colSpan={10} className="border border-black px-1 py-0.5 text-center">
                       NILAI
                     </th>
                     <th
                       rowSpan={3}
-                      className="border border-slate-900 px-1 py-1 text-center w-11"
+                      className="border border-black px-1 py-1 text-center w-11"
                     >
                       Rata2 Nilai
                     </th>
-                    <th rowSpan={3} className="border border-slate-900 px-1 py-1 text-center w-9">
+                    <th rowSpan={3} className="border border-black px-1 py-1 text-center w-9">
                       STS
                     </th>
-                    <th rowSpan={3} className="border border-slate-900 px-1 py-1 text-center w-9">
+                    <th rowSpan={3} className="border border-black px-1 py-1 text-center w-9">
                       SAS
                     </th>
                     <th
                       rowSpan={3}
-                      className="border border-slate-900 px-1 py-1 text-center w-12"
+                      className="border border-black px-1 py-1 text-center w-12"
                     >
                       NILAI AKHIR
                     </th>
                   </tr>
-                  <tr className="bg-slate-50">
+                  <tr>
                     {ident.tpLabels.map((lbl, i) => (
-                      <th key={i} colSpan={2} className="border border-slate-900 px-0.5 py-0.5 text-center">
+                      <th key={i} colSpan={2} className="border border-black px-0.5 py-0.5 text-center">
                         {lbl}
                       </th>
                     ))}
                   </tr>
-                  <tr className="bg-slate-50 text-[9px]">
+                  <tr className="text-[8.5pt]">
                     {[1, 2, 3, 4, 5].map((num) => (
                       <React.Fragment key={num}>
-                        <th className="border border-slate-900 px-0.5 py-0.5 text-center">
+                        <th className="border border-black px-0.5 py-0.5 text-center">
                           Prtk {num}
                         </th>
-                        <th className="border border-slate-900 px-0.5 py-0.5 text-center">
+                        <th className="border border-black px-0.5 py-0.5 text-center">
                           For {num}
                         </th>
                       </React.Fragment>
@@ -676,10 +694,10 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
                 <tbody>
                   {grp.rows.map((r, idx) => (
                     <tr key={r.id}>
-                      <td className="border border-slate-900 px-1 py-0.5 text-center font-mono-tabular">
+                      <td className="border border-black px-1 py-0.5 text-center">
                         {idx + 1}
                       </td>
-                      <td className="border border-slate-900 px-1.5 py-0.5">{r.namaSiswa}</td>
+                      <td className="border border-black px-1.5 py-0.5">{r.namaSiswa}</td>
                       {[
                         r.prtk1,
                         r.for1,
@@ -694,21 +712,21 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
                       ].map((val, cIdx) => (
                         <td
                           key={cIdx}
-                          className="border border-slate-900 px-0.5 py-0.5 text-center font-mono-tabular"
+                          className="border border-black px-0.5 py-0.5 text-center"
                         >
                           {val !== null && val !== undefined ? val : ''}
                         </td>
                       ))}
-                      <td className="border border-slate-900 px-1 py-0.5 text-center font-mono-tabular">
+                      <td className="border border-black px-1 py-0.5 text-center">
                         {r.rataRataNilai ?? r.nilai ?? ''}
                       </td>
-                      <td className="border border-slate-900 px-1 py-0.5 text-center font-mono-tabular">
+                      <td className="border border-black px-1 py-0.5 text-center">
                         {r.sts !== null && r.sts !== undefined ? r.sts : ''}
                       </td>
-                      <td className="border border-slate-900 px-1 py-0.5 text-center font-mono-tabular">
+                      <td className="border border-black px-1 py-0.5 text-center">
                         {r.sas !== null && r.sas !== undefined ? r.sas : ''}
                       </td>
-                      <td className="border border-slate-900 px-1 py-0.5 text-center font-mono-tabular font-semibold">
+                      <td className="border border-black px-1 py-0.5 text-center font-bold">
                         {r.sts || r.sas ? r.nilai : ''}
                       </td>
                     </tr>
@@ -721,23 +739,25 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
                 period={period}
                 rightTitle={`Guru Mata Pelajaran\n${mapelName}`}
               />
+              </div>
             </div>
           ))
         )}
       </div>
 
       {/* BAGIAN 6: RENCANA TINDAK LANJUT (MODEL 4F) */}
-      <div className="print-section border-b border-slate-200 pb-6">
-        <KopSekolahPrint />
+      <div className="pdf-page-wrapper border-b border-slate-200 pb-6 print:border-none print:pb-0">
+        <div className="pdf-page-block">
+          <KopSekolahPrint />
         <div className="text-center mb-5 space-y-0.5">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-900">
+          <h3 className="text-[12pt] font-bold uppercase tracking-wide text-black">
             RENCANA TINDAK LANJUT
           </h3>
-          <div className="text-xs font-bold uppercase text-slate-900">
+          <div className="text-[12pt] font-bold uppercase text-black">
             {rtl4f.judulRtl ||
               `HASIL ANALISIS FORMATIF MATERI ${(ident.materiPokok || '').toUpperCase()}`}
           </div>
-          <div className="text-xs font-bold uppercase text-slate-900">
+          <div className="text-[12pt] font-bold uppercase text-black">
             TAHUN AJARAN {period.tahunAjaran}
           </div>
         </div>
@@ -745,46 +765,46 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         {p.rencanaTindakLanjut.mode === 'upload' ? (
           <AttachmentPrintBlock attachment={p.rencanaTindakLanjut.attachment} />
         ) : hasRtl4f ? (
-          <div className="space-y-4 text-xs">
+          <div className="space-y-4 text-[12pt] text-black">
             <div>
-              <h4 className="font-bold text-slate-900 mb-1">A. Fact (Fakta)</h4>
+              <h4 className="font-bold text-black mb-1">A. Fact (Fakta)</h4>
               <div className="pl-4">
-                <FormattedUraian text={rtl4f.fact} className="text-xs text-slate-900" />
+                <FormattedUraian text={rtl4f.fact} className="text-[12pt] text-black" />
               </div>
             </div>
 
             <div>
-              <h4 className="font-bold text-slate-900 mb-1">B. Feeling (Perasaan)</h4>
+              <h4 className="font-bold text-black mb-1">B. Feeling (Perasaan)</h4>
               <div className="pl-4">
-                <FormattedUraian text={rtl4f.feeling} className="text-xs text-slate-900" />
+                <FormattedUraian text={rtl4f.feeling} className="text-[12pt] text-black" />
               </div>
             </div>
 
             <div>
-              <h4 className="font-bold text-slate-900 mb-1">C. Finding (Temuan)</h4>
+              <h4 className="font-bold text-black mb-1">C. Finding (Temuan)</h4>
               <div className="pl-4">
-                <FormattedUraian text={rtl4f.finding} className="text-xs text-slate-900" />
+                <FormattedUraian text={rtl4f.finding} className="text-[12pt] text-black" />
               </div>
             </div>
 
             <div className="space-y-3">
-              <h4 className="font-bold text-slate-900">D. Future (Rencana Ke Depan)</h4>
+              <h4 className="font-bold text-black">D. Future (Rencana Ke Depan)</h4>
               {rtl4f.futureBankSoal.trim() && (
                 <div className="pl-4">
-                  <div className="font-bold text-slate-900 mb-1">
+                  <div className="font-bold text-black mb-1">
                     Memperbaiki Soal dan Pengelolaan Bank Soal
                   </div>
-                  <FormattedUraian text={rtl4f.futureBankSoal} className="text-xs text-slate-900" />
+                  <FormattedUraian text={rtl4f.futureBankSoal} className="text-[12pt] text-black" />
                 </div>
               )}
               {rtl4f.futureStrategiLapangan.trim() && (
                 <div className="pl-4">
-                  <div className="font-bold text-slate-900 mb-1">
+                  <div className="font-bold text-black mb-1">
                     Perbaikan Strategi Pembelajaran di Lapangan
                   </div>
                   <FormattedUraian
                     text={rtl4f.futureStrategiLapangan}
-                    className="text-xs text-slate-900"
+                    className="text-[12pt] text-black"
                   />
                 </div>
               )}
@@ -795,15 +815,18 @@ export const PenilaianPrintBody: React.FC<PenilaianPrintBodyProps> = ({
         )}
 
         <PenilaianSignatureBlock profile={profile} period={period} />
+        </div>
       </div>
 
       {/* BAGIAN 7: DOKUMENTASI PELAKSANAAN FORMATIF */}
-      <div className="print-section">
-        <h3 className="text-center text-xs font-bold uppercase tracking-wide text-slate-900 mb-4">
-          DOKUMENTASI PELAKSANAAN FORMATIF
-        </h3>
-        <PhotoGridPrint title="Dokumentasi Pelaksanaan Penilaian Formatif" items={p.dokumentasiFoto} />
-        <PenilaianSignatureBlock profile={profile} period={period} />
+      <div className="pdf-page-wrapper">
+        <div className="pdf-page-block print-section">
+          <h3 className="text-center text-[12pt] font-bold uppercase tracking-wide text-black mb-4">
+            DOKUMENTASI PELAKSANAAN FORMATIF
+          </h3>
+          <PhotoGridPrint title="Dokumentasi Pelaksanaan Penilaian Formatif" items={p.dokumentasiFoto} />
+          <PenilaianSignatureBlock profile={profile} period={period} />
+        </div>
       </div>
     </div>
   );

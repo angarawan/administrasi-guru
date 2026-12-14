@@ -4,18 +4,60 @@ const DB_NAME = 'sikepo_attachments_db';
 const STORE_NAME = 'files';
 const DB_VERSION = 1;
 
-function openAttachmentDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+// In-memory fallback so previews and PDF export keep working even when browser disk/IndexedDB is full
+const memoryStore = new Map<string, Blob>();
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+let idbDisabled = false;
+
+function openAttachmentDb(): Promise<IDBDatabase | null> {
+  if (idbDisabled || typeof indexedDB === 'undefined') {
+    return Promise.resolve(null);
+  }
+  if (dbPromise) {
+    return dbPromise;
+  }
+
+  dbPromise = new Promise<IDBDatabase | null>((resolve) => {
+    try {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        try {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        } catch {
+          // ignore upgrade errors; handled in onerror/onsuccess
+        }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        db.onclose = () => {
+          dbPromise = null;
+        };
+        resolve(db);
+      };
+      request.onerror = () => {
+        idbDisabled = true;
+        dbPromise = null;
+        resolve(null);
+      };
+      request.onblocked = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+    } catch {
+      idbDisabled = true;
+      dbPromise = null;
+      resolve(null);
+    }
   });
+
+  return dbPromise;
 }
 
 async function compressImageIfNeeded(file: File): Promise<{ blob: Blob; mimeType: string }> {
@@ -71,17 +113,32 @@ async function compressImageIfNeeded(file: File): Promise<{ blob: Blob; mimeType
 export async function saveUploadedFile(
   file: File,
   caption = ''
-): Promise<{ ref: AttachmentRef; previewUrl: string }> {
+): Promise<{ ref: AttachmentRef; previewUrl: string; persistedToDisk: boolean }> {
   const attachmentId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const { blob, mimeType } = await compressImageIfNeeded(file);
 
-  const db = await openAttachmentDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(blob, attachmentId);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
+  // Always keep in memory first so preview and PDF export work immediately
+  memoryStore.set(attachmentId, blob);
+
+  let persistedToDisk = false;
+  try {
+    const db = await openAttachmentDb();
+    if (db) {
+      persistedToDisk = await new Promise<boolean>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(blob, attachmentId);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+          tx.onabort = () => resolve(false);
+        } catch {
+          resolve(false);
+        }
+      });
+    }
+  } catch {
+    persistedToDisk = false;
+  }
 
   const previewUrl = URL.createObjectURL(blob);
   const ref: AttachmentRef = {
@@ -94,19 +151,33 @@ export async function saveUploadedFile(
     uploadedAt: new Date().toISOString(),
   };
 
-  return { ref, previewUrl };
+  return { ref, previewUrl, persistedToDisk };
 }
 
 export async function getAttachmentBlob(attachmentId: string): Promise<Blob | null> {
   if (!attachmentId) return null;
+
+  const memBlob = memoryStore.get(attachmentId);
+  if (memBlob) return memBlob;
+
   try {
     const db = await openAttachmentDb();
-    const blob = await new Promise<Blob | undefined>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const req = tx.objectStore(STORE_NAME).get(attachmentId);
-      req.onsuccess = () => resolve(req.result as Blob | undefined);
-      req.onerror = () => reject(req.error);
+    if (!db) return null;
+
+    const blob = await new Promise<Blob | undefined>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(attachmentId);
+        req.onsuccess = () => resolve(req.result as Blob | undefined);
+        req.onerror = () => resolve(undefined);
+      } catch {
+        resolve(undefined);
+      }
     });
+
+    if (blob) {
+      memoryStore.set(attachmentId, blob);
+    }
     return blob || null;
   } catch {
     return null;
@@ -114,20 +185,30 @@ export async function getAttachmentBlob(attachmentId: string): Promise<Blob | nu
 }
 
 export async function getAttachmentPreviewUrl(attachmentId: string): Promise<string | null> {
-  const blob = await getAttachmentBlob(attachmentId);
-  if (!blob) return null;
-  return URL.createObjectURL(blob);
+  try {
+    const blob = await getAttachmentBlob(attachmentId);
+    if (!blob) return null;
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
 }
 
 export async function deleteAttachmentBlob(attachmentId: string): Promise<void> {
   if (!attachmentId) return;
+  memoryStore.delete(attachmentId);
   try {
     const db = await openAttachmentDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(attachmentId);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+    if (!db) return;
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(attachmentId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
     });
   } catch {
     // ignore cleanup failure

@@ -25,9 +25,40 @@
   }
 }
 
+.pdf-formal-doc {
+  font-family: 'Times New Roman', Times, Georgia, serif;
+  font-size: 12pt;
+  line-height: 1.5;
+  color: #000000;
+}
+
+.pdf-formal-doc h1,
+.pdf-formal-doc h2,
+.pdf-formal-doc h3,
+.pdf-formal-doc h4,
+.pdf-formal-doc p,
+.pdf-formal-doc td,
+.pdf-formal-doc th,
+.pdf-formal-doc div,
+.pdf-formal-doc span,
+.pdf-formal-doc .font-display,
+.pdf-formal-doc .font-mono-tabular {
+  font-family: 'Times New Roman', Times, Georgia, serif !important;
+}
+
+.pdf-formal-doc table {
+  max-width: 100%;
+}
+
+.pdf-formal-doc th,
+.pdf-formal-doc td {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
 @page {
   size: A4 portrait;
-  margin: 15mm 16mm;
+  margin: 15mm;
 }
 
 @media print {
@@ -57,16 +88,42 @@
   .print-cover-page {
     page-break-after: always;
     break-after: page;
-    min-height: 255mm;
+    min-height: 262mm;
+  }
+
+  .pdf-page-wrapper + .pdf-page-wrapper {
+    page-break-before: always;
+    break-before: page;
   }
 
   .print-section {
+    page-break-inside: auto;
+    break-inside: auto;
+  }
+
+  .print-section > h2,
+  .print-section > h3,
+  .print-section > h4 {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .pdf-break-item {
     page-break-inside: avoid;
     break-inside: avoid;
   }
 
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
   table {
     page-break-inside: auto;
+    border-collapse: collapse;
   }
 
   tr {

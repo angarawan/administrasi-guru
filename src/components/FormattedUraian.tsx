@@ -41,10 +41,10 @@ export const FormattedUraian: React.FC<FormattedUraianProps> = ({
   const lines = normalized.split('\n');
 
   return (
-    <div className={`space-y-1 ${className}`}>
+    <div className={`space-y-1 text-[12pt] leading-[1.5] ${className}`}>
       {lines.map((rawLine, idx) => {
         if (!rawLine.trim()) {
-          return <div key={idx} className="h-1.5" />;
+          return <div key={idx} className="h-2" />;
         }
 
         const leadingSpaces = rawLine.match(/^(\s*)/)?.[1].length || 0;
@@ -58,12 +58,12 @@ export const FormattedUraian: React.FC<FormattedUraianProps> = ({
           return (
             <div
               key={idx}
-              className={`pdf-break-item flex items-start gap-1.5 ${isIndented ? 'pl-6' : ''}`}
+              className={`pdf-break-item flex items-start gap-2 ${isIndented ? 'pl-7' : ''}`}
             >
-              <span className="min-w-[1.45rem] shrink-0 tabular-nums leading-relaxed">
+              <span className="min-w-[1.8rem] shrink-0 tabular-nums leading-[1.5]">
                 {num}.
               </span>
-              <div className="flex-1 text-justify leading-relaxed">
+              <div className="flex-1 text-justify leading-[1.5]">
                 {renderInlineWithUrls(body)}
               </div>
             </div>
@@ -77,10 +77,10 @@ export const FormattedUraian: React.FC<FormattedUraianProps> = ({
           return (
             <div
               key={idx}
-              className={`pdf-break-item flex items-start gap-1.5 ${isIndented ? 'pl-6' : 'pl-2'}`}
+              className={`pdf-break-item flex items-start gap-2 ${isIndented ? 'pl-7' : 'pl-2'}`}
             >
-              <span className="min-w-[1.25rem] shrink-0 leading-relaxed">{letter}.</span>
-              <div className="flex-1 text-justify leading-relaxed">
+              <span className="min-w-[1.5rem] shrink-0 leading-[1.5]">{letter}.</span>
+              <div className="flex-1 text-justify leading-[1.5]">
                 {renderInlineWithUrls(body)}
               </div>
             </div>
@@ -95,15 +95,15 @@ export const FormattedUraian: React.FC<FormattedUraianProps> = ({
           return (
             <div
               key={idx}
-              className={`pdf-break-item flex items-start gap-2 ${isIndented ? 'pl-6' : 'pl-1.5'}`}
+              className={`pdf-break-item flex items-start gap-2 ${isIndented ? 'pl-7' : 'pl-2'}`}
             >
               <span
                 aria-hidden="true"
-                className="w-3 shrink-0 text-[9px] leading-[1.9] text-slate-900 select-none"
+                className="w-4 shrink-0 text-[10pt] leading-[1.5] text-black select-none"
               >
                 {useHollow ? '○' : '●'}
               </span>
-              <div className="flex-1 text-justify leading-relaxed">
+              <div className="flex-1 text-justify leading-[1.5]">
                 {renderInlineWithUrls(body)}
               </div>
             </div>
@@ -112,7 +112,7 @@ export const FormattedUraian: React.FC<FormattedUraianProps> = ({
 
         // Plain paragraph
         return (
-          <p key={idx} className="pdf-break-item text-justify leading-relaxed">
+          <p key={idx} className="pdf-break-item text-justify leading-[1.5]">
             {renderInlineWithUrls(trimmed)}
           </p>
         );

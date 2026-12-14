@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import React, { useState } from 'react';
 import {
   BookOpenCheck,
   ClipboardList,
+  Cloud,
   Compass,
   FileSpreadsheet,
   GitBranch,
+  HardDrive,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -15,9 +16,9 @@ import {
   Target,
   X,
 } from 'lucide-react';
-import { AuthGate } from './components/AuthGate';
 import { DashboardView } from './components/DashboardView';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { PerangkatBuilderView } from './components/PerangkatBuilderView';
 import { ProfileSettingsView } from './components/ProfileSettingsView';
 import { ReportPrintPreview } from './components/ReportPrintPreview';
@@ -28,18 +29,16 @@ import { Module4PengembanganDiri } from './components/modules/Module4Pengembanga
 import { Module5Ekstrakurikuler } from './components/modules/Module5Ekstrakurikuler';
 import { Module6WaliKelas } from './components/modules/Module6WaliKelas';
 import { Module7GuruWali } from './components/modules/Module7GuruWali';
-import { auth, signInWithGoogle, signOutUser, testConnection } from './lib/firebase';
 import {
-  createReportPeriod,
-  deletePerangkatAjar,
-  fetchTeacherProfile,
-  listPerangkatAjar,
-  listPeriodReports,
-  listReportPeriods,
-  savePerangkatAjar,
-  saveSikepoReport,
-  upsertTeacherProfile,
-} from './lib/firestoreService';
+  signInWithGoogleDrive,
+  signOutGoogleDrive,
+  useGoogleDriveAuth,
+} from './lib/googleDrive';
+import {
+  loadLocalData,
+  saveLocalData,
+  type LocalWorkspaceData,
+} from './lib/localWorkspace';
 import {
   calculateCompletion,
   createDefaultCover,
@@ -67,68 +66,6 @@ type ActiveRoute =
   | { kind: 'profile' }
   | { kind: 'report'; key: ReportKey; preview: boolean }
   | { kind: 'perangkat'; perangkatKind: PerangkatKind };
-
-const LOCAL_STORAGE_KEY = 'sikepo_local_workspace_v1';
-
-interface LocalWorkspaceData {
-  profile: TeacherProfile;
-  periods: ReportPeriod[];
-  reportsByPeriod: Record<string, Partial<Record<ReportKey, SikepoReportDoc>>>;
-  perangkat?: PerangkatItem[];
-}
-
-function createInitialLocalData(): LocalWorkspaceData {
-  const defaultPeriod: ReportPeriod = {
-    id: 'local_2026_ganjil_des',
-    ownerId: 'local_user',
-    tahunAjaran: '2026/2027',
-    semester: 'Ganjil',
-    bulan: 'Desember 2026',
-    label: 'Ganjil 2026/2027 · Desember 2026',
-  };
-  return {
-    profile: {
-      uid: 'local_user',
-      email: 'guru@sekolah.sch.id',
-      namaGuru: 'Guru Pengampu',
-      nip: '',
-      mataPelajaran: '',
-      faseKelas: '',
-      dinasProvinsi: 'PEMERINTAH PROVINSI BALI',
-      namaSekolah: 'SMA Negeri 1 Tejakula',
-      npsn: '50100282',
-      nss: '30.1.22.01.00.037',
-      alamatSekolah: 'Jalan Singaraja-Amlapura Desa Tejakula Kecamatan Tejakula Kabupaten Buleleng Provinsi Bali',
-      websiteSekolah: 'www.smanegerisatutejakula.sch.id',
-      emailSekolah: 'smanegeri1tejakula@gmail.com',
-      teleponSekolah: '(0362)3304516',
-      kodePos: '81173',
-      kota: 'Tejakula',
-      namaKepalaSekolah: 'Nyoman Sukrada, S.Pd., M.Pd.',
-      nipKepalaSekolah: '19680105 199103 1 020',
-      logoKiri: null,
-      logoKanan: null,
-    },
-    periods: [defaultPeriod],
-    reportsByPeriod: { [defaultPeriod.id]: {} },
-    perangkat: [],
-  };
-}
-
-function loadLocalData(): LocalWorkspaceData {
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) return createInitialLocalData();
-    const parsed = JSON.parse(raw) as LocalWorkspaceData;
-    if (!parsed.periods?.length) return createInitialLocalData();
-    return {
-      ...parsed,
-      perangkat: Array.isArray(parsed.perangkat) ? parsed.perangkat : [],
-    };
-  } catch {
-    return createInitialLocalData();
-  }
-}
 
 const PERANGKAT_MENU: { kind: PerangkatKind; label: string; icon: React.ReactNode }[] = [
   {
@@ -164,16 +101,20 @@ const PERANGKAT_MENU: { kind: PerangkatKind; label: string; icon: React.ReactNod
 ];
 
 function SikepoAppInner() {
-  const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [localMode, setLocalMode] = useState(false);
+  const [initialWorkspace] = useState<LocalWorkspaceData>(() => loadLocalData());
+  const driveAuth = useGoogleDriveAuth();
+  const [driveConnecting, setDriveConnecting] = useState(false);
+  const [driveError, setDriveError] = useState('');
 
-  const [loadingData, setLoadingData] = useState(false);
-  const [profile, setProfile] = useState<TeacherProfile | null>(null);
-  const [periods, setPeriods] = useState<ReportPeriod[]>([]);
-  const [activePeriodId, setActivePeriodId] = useState<string>('');
-  const [reports, setReports] = useState<Partial<Record<ReportKey, SikepoReportDoc>>>({});
-  const [perangkatItems, setPerangkatItems] = useState<PerangkatItem[]>([]);
+  const [profile, setProfile] = useState<TeacherProfile>(initialWorkspace.profile);
+  const [periods, setPeriods] = useState<ReportPeriod[]>(initialWorkspace.periods);
+  const [activePeriodId, setActivePeriodId] = useState<string>(initialWorkspace.periods[0].id);
+  const [reports, setReports] = useState<Partial<Record<ReportKey, SikepoReportDoc>>>(
+    initialWorkspace.reportsByPeriod[initialWorkspace.periods[0].id] || {}
+  );
+  const [perangkatItems, setPerangkatItems] = useState<PerangkatItem[]>(
+    initialWorkspace.perangkat || []
+  );
 
   const [route, setRoute] = useState<ActiveRoute>({ kind: 'dashboard' });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -185,164 +126,70 @@ function SikepoAppInner() {
   const [savingReport, setSavingReport] = useState(false);
   const [saveNotice, setSaveNotice] = useState('');
 
-  useEffect(() => {
-    testConnection();
-    const unsub = onAuthStateChanged(auth, (firebaseUser) => {
-      setUser(firebaseUser);
-      setAuthReady(true);
-      if (firebaseUser) {
-        setLocalMode(false);
-      }
-    });
-    return unsub;
-  }, []);
-
-  // Load workspace data when authenticated or in local mode
-  useEffect(() => {
-    if (!authReady) return;
-
-    if (localMode && !user) {
-      const data = loadLocalData();
-      setProfile(data.profile);
-      setPeriods(data.periods);
-      const firstId = data.periods[0].id;
-      setActivePeriodId(firstId);
-      setReports(data.reportsByPeriod[firstId] || {});
-      setPerangkatItems(data.perangkat || []);
-      return;
+  const handleConnectDrive = async () => {
+    setDriveConnecting(true);
+    setDriveError('');
+    try {
+      await signInWithGoogleDrive();
+    } catch (err) {
+      setDriveError(err instanceof Error ? err.message : 'Gagal menghubungkan Google Drive.');
+    } finally {
+      setDriveConnecting(false);
     }
-
-    if (!user) return;
-
-    let cancelled = false;
-    setLoadingData(true);
-
-    (async () => {
-      let p = await fetchTeacherProfile(user.uid);
-      if (!p) {
-        p = {
-          uid: user.uid,
-          email: user.email || '',
-          namaGuru: user.displayName || 'Guru Pengampu',
-          nip: '',
-          mataPelajaran: '',
-          faseKelas: '',
-          dinasProvinsi: 'PEMERINTAH PROVINSI BALI',
-          namaSekolah: 'SMA Negeri 1 Tejakula',
-          npsn: '50100282',
-          nss: '30.1.22.01.00.037',
-          alamatSekolah: 'Jalan Singaraja-Amlapura Desa Tejakula Kecamatan Tejakula Kabupaten Buleleng Provinsi Bali',
-          websiteSekolah: 'www.smanegerisatutejakula.sch.id',
-          emailSekolah: 'smanegeri1tejakula@gmail.com',
-          teleponSekolah: '(0362)3304516',
-          kodePos: '81173',
-          kota: 'Tejakula',
-          namaKepalaSekolah: 'Nyoman Sukrada, S.Pd., M.Pd.',
-          nipKepalaSekolah: '19680105 199103 1 020',
-          logoKiri: null,
-          logoKanan: null,
-        };
-        await upsertTeacherProfile(p);
-      }
-
-      let periodList = await listReportPeriods(user.uid);
-      if (periodList.length === 0) {
-        const created = await createReportPeriod(user.uid, {
-          tahunAjaran: '2026/2027',
-          semester: 'Ganjil',
-          bulan: 'Desember 2026',
-          label: 'Ganjil 2026/2027 · Desember 2026',
-        });
-        periodList = [created];
-      }
-
-      const selectedId = periodList[0].id;
-      const [periodReports, perangkatList] = await Promise.all([
-        listPeriodReports(user.uid, selectedId),
-        listPerangkatAjar(user.uid),
-      ]);
-
-      if (!cancelled) {
-        setProfile(p);
-        setPeriods(periodList);
-        setActivePeriodId(selectedId);
-        setReports(periodReports);
-        setPerangkatItems(perangkatList);
-        setLoadingData(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [authReady, user, localMode]);
+  };
 
   const activePeriod = periods.find((p) => p.id === activePeriodId) || periods[0];
 
-  const handleSelectPeriod = async (nextId: string) => {
+  const handleSelectPeriod = (nextId: string) => {
     setActivePeriodId(nextId);
     setRoute({ kind: 'dashboard' });
     setDraftCover(null);
     setDraftPayload(null);
     setIsDirty(false);
-
-    if (localMode && !user) {
-      const data = loadLocalData();
-      setReports(data.reportsByPeriod[nextId] || {});
-      return;
-    }
-
-    if (user) {
-      setLoadingData(true);
-      try {
-        const periodReports = await listPeriodReports(user.uid, nextId);
-        setReports(periodReports);
-      } finally {
-        setLoadingData(false);
-      }
-    }
+    const data = loadLocalData();
+    setReports(data.reportsByPeriod[nextId] || {});
   };
 
   const handleCreatePeriod = async (input: Omit<ReportPeriod, 'id' | 'ownerId'>) => {
-    if (localMode && !user) {
-      const data = loadLocalData();
-      const created: ReportPeriod = {
-        id: `local_${Date.now()}`,
-        ownerId: 'local_user',
-        ...input,
-      };
-      data.periods = [created, ...data.periods];
-      data.reportsByPeriod[created.id] = {};
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
-      setPeriods(data.periods);
-      setActivePeriodId(created.id);
-      setReports({});
-      return;
-    }
-
-    if (!user) return;
-    const created = await createReportPeriod(user.uid, input);
-    setPeriods((prev) => [created, ...prev]);
+    const data = loadLocalData();
+    const created: ReportPeriod = {
+      id: `local_${Date.now()}`,
+      ownerId: 'local_user',
+      ...input,
+    };
+    data.periods = [created, ...data.periods];
+    data.reportsByPeriod[created.id] = {};
+    saveLocalData(data);
+    setPeriods(data.periods);
     setActivePeriodId(created.id);
     setReports({});
   };
 
   const handleSaveProfile = async (next: TeacherProfile) => {
-    if (localMode && !user) {
-      const data = loadLocalData();
-      data.profile = next;
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
-      setProfile(next);
-      return;
-    }
+    const normalized: TeacherProfile = { ...next, uid: 'local_user' };
+    const data = loadLocalData();
+    data.profile = normalized;
+    saveLocalData(data);
+    setProfile(normalized);
+  };
 
-    await upsertTeacherProfile(next);
-    setProfile(next);
+  const handleWorkspaceRestored = (restored: LocalWorkspaceData) => {
+    saveLocalData(restored);
+    const firstId = restored.periods[0].id;
+    setProfile(restored.profile);
+    setPeriods(restored.periods);
+    setActivePeriodId(firstId);
+    setReports(restored.reportsByPeriod[firstId] || {});
+    setPerangkatItems(restored.perangkat || []);
+    setDraftCover(null);
+    setDraftPayload(null);
+    setIsDirty(false);
+    setSaveNotice('');
   };
 
   const openReport = (key: ReportKey, preview = false) => {
     const existing = reports[key];
-    const cover = existing?.cover || createDefaultCover(key, profile || undefined);
+    const cover = existing?.cover || createDefaultCover(key, profile);
     const payload = existing?.payload || createDefaultPayload(key);
     setDraftCover(cover);
     setDraftPayload(payload);
@@ -360,45 +207,27 @@ function SikepoAppInner() {
   const handleSavePerangkat = async (item: PerangkatItem): Promise<PerangkatItem> => {
     const normalized: PerangkatItem = {
       ...item,
-      ownerId: user?.uid || 'local_user',
+      ownerId: 'local_user',
       updatedAt: new Date().toISOString(),
     };
-
-    if (localMode && !user) {
-      const data = loadLocalData();
-      const list = data.perangkat || [];
-      const exists = list.some((i) => i.id === normalized.id);
-      const nextList = exists
-        ? list.map((i) => (i.id === normalized.id ? normalized : i))
-        : [normalized, ...list];
-      data.perangkat = nextList;
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
-      setPerangkatItems(nextList);
-      return normalized;
-    }
-
-    if (!user) return normalized;
-    const saved = await savePerangkatAjar(user.uid, normalized);
-    setPerangkatItems((prev) => {
-      const exists = prev.some((i) => i.id === saved.id);
-      return exists ? prev.map((i) => (i.id === saved.id ? saved : i)) : [saved, ...prev];
-    });
-    return saved;
+    const data = loadLocalData();
+    const list = data.perangkat || [];
+    const exists = list.some((i) => i.id === normalized.id);
+    const nextList = exists
+      ? list.map((i) => (i.id === normalized.id ? normalized : i))
+      : [normalized, ...list];
+    data.perangkat = nextList;
+    saveLocalData(data);
+    setPerangkatItems(nextList);
+    return normalized;
   };
 
   const handleDeletePerangkat = async (id: string) => {
-    if (localMode && !user) {
-      const data = loadLocalData();
-      const nextList = (data.perangkat || []).filter((i) => i.id !== id);
-      data.perangkat = nextList;
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
-      setPerangkatItems(nextList);
-      return;
-    }
-
-    if (!user) return;
-    await deletePerangkatAjar(user.uid, id);
-    setPerangkatItems((prev) => prev.filter((i) => i.id !== id));
+    const data = loadLocalData();
+    const nextList = (data.perangkat || []).filter((i) => i.id !== id);
+    data.perangkat = nextList;
+    saveLocalData(data);
+    setPerangkatItems(nextList);
   };
 
   const handleSaveActiveReport = async () => {
@@ -408,65 +237,29 @@ function SikepoAppInner() {
     setSaveNotice('');
 
     try {
-      let pct = calculateCompletion(key, draftPayload);
-
-      if (localMode && !user) {
-        const data = loadLocalData();
-        const docItem: SikepoReportDoc = {
-          ownerId: 'local_user',
-          reportKey: key,
-          completionPercent: pct,
-          cover: draftCover,
-          payload: draftPayload,
-        };
-        if (!data.reportsByPeriod[activePeriod.id]) {
-          data.reportsByPeriod[activePeriod.id] = {};
-        }
-        data.reportsByPeriod[activePeriod.id][key] = docItem;
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
-        setReports((prev) => ({ ...prev, [key]: docItem }));
-      } else if (user) {
-        pct = await saveSikepoReport(user.uid, activePeriod.id, key, draftCover, draftPayload);
-        const docItem: SikepoReportDoc = {
-          ownerId: user.uid,
-          reportKey: key,
-          completionPercent: pct,
-          cover: draftCover,
-          payload: draftPayload,
-        };
-        setReports((prev) => ({ ...prev, [key]: docItem }));
+      const pct = calculateCompletion(key, draftPayload);
+      const data = loadLocalData();
+      const docItem: SikepoReportDoc = {
+        ownerId: 'local_user',
+        reportKey: key,
+        completionPercent: pct,
+        cover: draftCover,
+        payload: draftPayload,
+      };
+      if (!data.reportsByPeriod[activePeriod.id]) {
+        data.reportsByPeriod[activePeriod.id] = {};
       }
-
+      data.reportsByPeriod[activePeriod.id][key] = docItem;
+      saveLocalData(data);
+      setReports((prev) => ({ ...prev, [key]: docItem }));
       setIsDirty(false);
       setSaveNotice(`Tersimpan (${pct}% terisi)`);
+    } catch (err) {
+      setSaveNotice(err instanceof Error ? err.message : 'Gagal menyimpan data.');
     } finally {
       setSavingReport(false);
     }
   };
-
-  if (!authReady) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="text-sm text-slate-600">Memuat aplikasi SIKEPO...</div>
-      </div>
-    );
-  }
-
-  if (!user && !localMode) {
-    return <AuthGate onUseLocalMode={() => setLocalMode(true)} />;
-  }
-
-  if (loadingData || !profile || !activePeriod) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-          <div className="h-4 w-40 bg-slate-200 rounded animate-pulse" />
-          <div className="h-3 w-full bg-slate-100 rounded animate-pulse" />
-          <div className="h-3 w-3/4 bg-slate-100 rounded animate-pulse" />
-        </div>
-      </div>
-    );
-  }
 
   const activeMeta =
     route.kind === 'report'
@@ -688,30 +481,48 @@ function SikepoAppInner() {
       </nav>
 
       <div className="p-4 border-t border-slate-200 space-y-2.5">
-        <div className="text-xs">
-          <div className="font-semibold text-slate-900 truncate">{profile.namaGuru}</div>
-          <div className="text-[11px] text-slate-500 truncate">
-            {user ? user.email : 'Penyimpanan Lokal Perangkat'}
+        <div className="flex items-start gap-2.5">
+          {driveAuth.isConnected ? (
+            <Cloud className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+          ) : (
+            <HardDrive className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+          )}
+          <div className="min-w-0 text-xs">
+            <div className="font-semibold text-slate-900 truncate">{profile.namaGuru}</div>
+            <div className="text-[11px] text-slate-500 truncate">
+              {driveAuth.isConnected
+                ? driveAuth.user?.email || 'Google Drive Terhubung'
+                : 'Penyimpanan Lokal Perangkat'}
+            </div>
           </div>
         </div>
 
-        {user ? (
+        {driveAuth.isConnected ? (
           <button
             type="button"
-            onClick={() => signOutUser()}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
+            onClick={() => signOutGoogleDrive()}
+            className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Keluar Akun</span>
+            <span>Putuskan Google Drive</span>
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={() => signInWithGoogle()}
-            className="w-full px-3 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap"
-          >
-            Masuk Google (Cloud)
-          </button>
+          <GoogleSignInButton
+            compact
+            onClick={handleConnectDrive}
+            disabled={driveConnecting}
+            label={
+              driveConnecting
+                ? 'Menghubungkan...'
+                : driveAuth.user
+                ? 'Hubungkan Ulang Google'
+                : 'Sign in with Google'
+            }
+          />
+        )}
+
+        {driveError && (
+          <div className="text-[11px] text-rose-700 leading-snug break-words">{driveError}</div>
         )}
       </div>
     </div>
@@ -829,7 +640,11 @@ function SikepoAppInner() {
           )}
 
           {route.kind === 'profile' && (
-            <ProfileSettingsView profile={profile} onSave={handleSaveProfile} />
+            <ProfileSettingsView
+              profile={profile}
+              onSave={handleSaveProfile}
+              onRestoreWorkspace={handleWorkspaceRestored}
+            />
           )}
 
           {route.kind === 'perangkat' && (

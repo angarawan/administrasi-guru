@@ -75,7 +75,7 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
           const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
           const total = isCover ? 1 : Math.min(pdf.numPages, compact ? 2 : 20);
           const rendered: string[] = [];
-          const scale = compact ? 1.0 : 1.75;
+          const scale = compact ? 1.0 : isCover ? 2.8 : 2.4;
 
           for (let pageNum = 1; pageNum <= total; pageNum++) {
             const page = await pdf.getPage(pageNum);
@@ -151,10 +151,10 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
         referrerPolicy="no-referrer"
         className={
           isCover
-            ? 'w-full h-full max-h-[250mm] object-contain mx-auto bg-white'
+            ? 'w-full h-full max-h-[260mm] object-contain mx-auto bg-white block'
             : compact
             ? 'max-h-64 object-contain rounded border border-slate-200 bg-white'
-            : 'w-full max-h-[240mm] object-contain rounded border border-slate-200 bg-white'
+            : 'w-full max-h-[250mm] object-contain mx-auto bg-white block'
         }
       />
     );
@@ -162,17 +162,17 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
 
   if (isPdf && pdfPages.length > 0) {
     return (
-      <div className="space-y-3">
+      <div className={compact ? 'space-y-3' : 'space-y-2'}>
         {pdfPages.map((dataUrl, idx) => (
           <div
             key={idx}
             className={
-              isCover
-                ? 'bg-white'
-                : 'border border-slate-200 rounded bg-white overflow-hidden'
+              compact
+                ? 'border border-slate-200 rounded bg-white overflow-hidden'
+                : 'bg-white'
             }
           >
-            {!isCover && pdfPages.length > 1 && (
+            {compact && !isCover && pdfPages.length > 1 && (
               <div className="no-print px-2.5 py-1 bg-slate-50 border-b border-slate-200 text-[11px] font-mono-tabular text-slate-500">
                 Halaman {idx + 1} · {attachment.fileName}
               </div>
@@ -182,7 +182,7 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
               alt={`${attachment.fileName} halaman ${idx + 1}`}
               className={
                 isCover
-                  ? 'w-full max-h-[252mm] object-contain mx-auto block'
+                  ? 'w-full max-h-[260mm] object-contain mx-auto block'
                   : compact
                   ? 'w-full max-h-80 object-contain mx-auto block'
                   : 'w-full object-contain mx-auto block'
@@ -198,32 +198,67 @@ export const AttachmentViewer: React.FC<AttachmentViewerProps> = ({
     return (
       <div className="space-y-4">
         {excelSheets.map((sheet) => (
-          <div key={sheet.name} className="border border-slate-300 rounded overflow-hidden bg-white">
-            <div className="px-3 py-1.5 bg-slate-100 border-b border-slate-300 text-xs font-semibold text-slate-800 flex items-center justify-between">
-              <span>Sheet: {sheet.name}</span>
-              <span className="text-[11px] font-normal text-slate-500">{attachment.fileName}</span>
-            </div>
+          <div
+            key={sheet.name}
+            className={
+              compact
+                ? 'border border-slate-300 rounded overflow-hidden bg-white'
+                : 'bg-white'
+            }
+          >
+            {compact && (
+              <div className="px-3 py-1.5 bg-slate-100 border-b border-slate-300 text-xs font-semibold text-slate-800 flex items-center justify-between">
+                <span>Sheet: {sheet.name}</span>
+                <span className="text-[11px] font-normal text-slate-500">{attachment.fileName}</span>
+              </div>
+            )}
             {sheet.rows.length === 0 ? (
               <div className="p-3 text-xs text-slate-500">Sheet kosong.</div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-[11px] border-collapse">
-                  <tbody>
-                    {sheet.rows.map((row, rIdx) => (
-                      <tr key={rIdx} className={rIdx === 0 ? 'bg-slate-50 font-semibold' : ''}>
-                        {row.map((cell, cIdx) => (
-                          <td
-                            key={cIdx}
-                            className="border border-slate-200 px-2 py-1 text-slate-800 align-top"
-                          >
-                            {cell}
-                          </td>
+              (() => {
+                const maxCols = Math.max(1, ...sheet.rows.map((r) => r.length));
+                const normalizedRows = sheet.rows.map((r) =>
+                  Array.from({ length: maxCols }, (_, i) => r[i] ?? '')
+                );
+                const hasHeader = normalizedRows.length > 1;
+                const headerRow = hasHeader ? normalizedRows[0] : null;
+                const bodyRows = hasHeader ? normalizedRows.slice(1) : normalizedRows;
+
+                return (
+                  <div className={compact ? 'overflow-x-auto' : ''}>
+                    <table className="w-full text-[10.5pt] border-collapse border border-black">
+                      {headerRow && (
+                        <thead>
+                          <tr className="font-bold">
+                            {headerRow.map((cell, cIdx) => (
+                              <th
+                                key={cIdx}
+                                className="border border-black px-2 py-1 text-left text-black align-top"
+                              >
+                                {cell}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                      )}
+                      <tbody>
+                        {bodyRows.map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            {row.map((cell, cIdx) => (
+                              <td
+                                key={cIdx}
+                                className="border border-black px-2 py-1 text-black align-top"
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
                         ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })()
             )}
           </div>
         ))}

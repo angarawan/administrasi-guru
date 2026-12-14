@@ -67,15 +67,19 @@ export const PhotoGalleryField: React.FC<PhotoGalleryFieldProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadNotice, setUploadNotice] = useState('');
 
   const handleUploadPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
     setUploading(true);
+    setUploadNotice('');
     try {
       const added: PhotoItem[] = [];
+      let anyMemoryOnly = false;
       for (const file of files) {
-        const { ref } = await saveUploadedFile(file);
+        const { ref, persistedToDisk } = await saveUploadedFile(file);
+        if (!persistedToDisk) anyMemoryOnly = true;
         added.push({
           id: `ph_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           attachment: ref,
@@ -85,6 +89,13 @@ export const PhotoGalleryField: React.FC<PhotoGalleryFieldProps> = ({
         });
       }
       onChange([...items, ...added]);
+      if (anyMemoryOnly) {
+        setUploadNotice(
+          'Ruang penyimpanan browser penuh: foto tetap tampil di pratinjau & PDF pada sesi ini, tetapi tidak tersimpan permanen setelah halaman ditutup.'
+        );
+      }
+    } catch {
+      setUploadNotice('Gagal memproses foto yang dipilih.');
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -150,6 +161,12 @@ export const PhotoGalleryField: React.FC<PhotoGalleryFieldProps> = ({
           </button>
         </div>
       </div>
+
+      {uploadNotice && (
+        <div className="mb-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          {uploadNotice}
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="border border-dashed border-slate-200 rounded-lg p-6 text-center text-xs text-slate-500 bg-slate-50">
